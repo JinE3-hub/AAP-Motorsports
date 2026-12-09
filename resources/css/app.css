@@ -1,0 +1,114 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source "../**/*.blade.php";
+@source "../**/*.js";
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --color-navy: #071D4A;
+    --color-ink: #050d24;
+    --color-brand-yellow: #FFD200;
+}
+
+.checker {
+    background: repeating-conic-gradient(#071D4A 0 25%, #ffffff 0 50%) 0 0 / 20px 20px;
+}
+
+/* Light page background: faint racing lines and a soft yellow glow, quiet enough for long forms in daylight. */
+.track-bg {
+    background-color: #eef2f7;
+    background-image:
+        radial-gradient(60% 40% at 100% 0%, rgba(255, 210, 0, 0.10), transparent 70%),
+        radial-gradient(50% 35% at 0% 100%, rgba(7, 29, 74, 0.06), transparent 70%),
+        repeating-linear-gradient(-24deg, rgba(7, 29, 74, 0.045) 0 1px, transparent 1px 34px),
+        repeating-linear-gradient(-24deg, transparent 0 140px, rgba(7, 29, 74, 0.035) 140px 146px, transparent 146px 280px);
+}
+
+.safe-top {
+    padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Race photo behind a navy fade on every screen size; the navy alone shows if the photo is missing.
+   An event's own photo (uploaded in the CMS) arrives as --hero-image on the element. */
+.hero-race {
+    background:
+        linear-gradient(90deg, rgba(7, 29, 74, 0.97) 0%, rgba(7, 29, 74, 0.88) 50%, rgba(7, 29, 74, 0.55) 100%),
+        var(--hero-image, url('/images/motorsports-hero.jpg')) center / cover no-repeat,
+        linear-gradient(160deg, #0b2a66 0%, #071D4A 45%, #050d24 100%);
+}
+
+@media (max-width: 767px) {
+    .hero-race {
+        background:
+            linear-gradient(180deg, rgba(7, 29, 74, 0.80) 0%, rgba(7, 29, 74, 0.92) 100%),
+            var(--hero-image, url('/images/motorsports-hero.jpg')) center / cover no-repeat,
+            linear-gradient(160deg, #0b2a66 0%, #071D4A 45%, #050d24 100%);
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* Day License card that turns over in 3D: .is-flipped shows the back. Tilt arrives as --tilt-x / --tilt-y. */
+.ms-flip {
+    container-type: inline-size;
+    perspective: 1400px;
+}
+
+.ms-flip-inner {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--tilt-y, 0deg) + var(--flip, 0deg)));
+    transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    cursor: pointer;
+}
+
+.ms-flip.is-tilting .ms-flip-inner {
+    transition: transform 0.12s ease-out;
+}
+
+.ms-flip.is-flipped .ms-flip-inner {
+    --flip: 180deg;
+}
+
+.ms-flip-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border: 1px solid #CBD5E1;
+    border-radius: 2.5cqw;
+    background: #F8FAFC;
+    color: #0F172A;
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 0 18px 40px -18px rgba(0, 47, 108, 0.55), 0 2px 6px rgba(0, 47, 108, 0.15);
+}
+
+.ms-flip-back {
+    transform: rotateY(180deg);
+}
+
+.ms-card-mono {
+    font-family: 'Space Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-card-sign {
+    font-family: 'Caveat', cursive;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ms-flip-inner,
+    .ms-flip.is-tilting .ms-flip-inner {
+        transition: none;
+    }
+}
