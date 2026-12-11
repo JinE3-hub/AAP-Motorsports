@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** The racer's Day License and its verify page for marshals; both keyed by the secret token. */
+/** The racer's Day License and the page marshals reach by scanning its gate QR; both keyed by the secret token. */
 class LicenseController extends Controller
 {
     public function show(string $token): View
@@ -18,6 +18,7 @@ class LicenseController extends Controller
             'application' => $application,
             'event' => $application->event,
             'state' => $application->licenseState(),
+            'verifyUrl' => route('licenses.verify', $token),
         ]);
     }
 

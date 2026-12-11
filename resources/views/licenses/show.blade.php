@@ -32,6 +32,7 @@
             {{-- The license itself: a card that turns over to the acknowledgement of risk --}}
             <div class="mx-auto w-full max-w-md lg:max-w-lg"
                 data-license-card
+                data-verify-url="{{ $verifyUrl }}"
                 data-license-no="{{ $application->license_no }}">
 
                 <x-license-card data-flip-card
@@ -70,6 +71,19 @@
                         <span data-copy-label>Copy link</span>
                     </button>
                 </div>
+
+                {{-- Kept off the card itself, which follows the approved design --}}
+                <div class="mt-4 flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+                    <div class="h-28 w-28 shrink-0 rounded-lg bg-white p-1.5 ring-1 ring-slate-200">
+                        <canvas data-qr class="block h-full w-full" role="img" aria-label="QR code marshals scan to check this license"></canvas>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-navy">Gate check</h2>
+                        <p class="mt-1 text-sm text-slate-600">Show this QR to the marshal at the gate. Their phone checks your license live.</p>
+                        <p class="mt-2 font-mono text-xs font-bold text-slate-700">{{ $application->license_no }}</p>
+                    </div>
+                </div>
+
                 <p class="mt-3 text-center text-xs text-slate-500">
                     We also sent this link to <span class="font-semibold text-slate-700">{{ $application->maskedEmail() }}</span>. Keep it private: it is your copy of the license.
                 </p>
@@ -81,7 +95,7 @@
                 <ol class="mt-3 space-y-3 text-sm text-slate-600">
                     @foreach ([
                         ['Open this page or your saved image.', 'Save the license now in case the track has weak signal.'],
-                        ['Show this license at the gate.', 'Marshals check your name, photo and validity.'],
+                        ['Show the gate check QR.', 'Marshals scan it; their phone checks it with AAP live.'],
                         ['Bring the ID you uploaded.', 'The photo on the license must match it.'],
                     ] as $i => [$title, $hint])
                         <li class="flex gap-3">

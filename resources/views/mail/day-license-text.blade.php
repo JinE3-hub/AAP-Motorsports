@@ -13,7 +13,7 @@ Hi {{ $application->first_name }}, your Day License is now active and ready to u
 Open your Day License:
 {{ $licenseUrl }}
 
-Please keep your Day License ready on race day for verification.
+Please keep your Day License and its gate QR ready on race day for verification.
 You can also save it as an image from the license page in case the venue has weak signal.
 
 Note: This Day License is personal and non-transferable. Keep this email: the link is your copy of the license, so please do not share your link with others.

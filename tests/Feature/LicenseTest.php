@@ -100,7 +100,7 @@ class LicenseTest extends TestCase
         }
     }
 
-    public function test_the_license_page_shows_a_flip_card_with_the_racer_in_front_and_the_acknowledgement_of_risk_on_the_back(): void
+    public function test_the_license_page_shows_the_card_and_a_gate_check_qr_below_it(): void
     {
         $application = $this->licensed();
         $this->travelTo('2026-12-19 10:00');
@@ -110,7 +110,9 @@ class LicenseTest extends TestCase
             ->assertSee('data-flip-card', false)
             ->assertSee('data-card-face="front"', false)
             ->assertSee('ms-flip-back', false)
-            ->assertDontSee('data-qr', false)
+            ->assertSee('data-qr', false)
+            ->assertSee('data-verify-url="'.route('licenses.verify', $application->license_token).'"', false)
+            ->assertSee('Gate check')
             ->assertSee('Day License')
             ->assertSee('MARIA L. REYES')
             ->assertSee('DRIVER')
