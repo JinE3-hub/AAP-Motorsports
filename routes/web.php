@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\EventImageController;
 use App\Http\Controllers\IdPhotoController;
 use App\Http\Controllers\LicenseController;
 use App\Livewire\EventApplication;
@@ -17,6 +18,10 @@ Route::get('/media/{path}', function (string $path) {
 
     return Storage::disk('public')->response($path, null, ['Cache-Control' => 'public, max-age=86400']);
 })->where('path', 'motorsports/events/[A-Za-z0-9_-]+\.(jpe?g|png|webp)')->name('media');
+
+// The CMS runs on another server, so it sends those photos here, signed with MOTORSPORTS_MEDIA_KEY.
+Route::post('/media/events', [EventImageController::class, 'store'])->name('media.events.store');
+Route::delete('/media/events', [EventImageController::class, 'destroy'])->name('media.events.destroy');
 
 // The target of the event QR codes printed from Mobility X → CMS → Motorsports.
 Route::get('/events/{token}', EventApplication::class)
