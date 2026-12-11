@@ -1,3 +1,23 @@
+# AAP Motorsports
+
+## Deploy
+
+`public/build` is not in git, so the server must build the CSS/JS after every pull. If it doesn't, pages lose their styling and phones see a small, unstyled form.
+
+```
+git pull
+composer install --no-dev --optimize-autoloader
+rm -f public/hot
+npm ci
+npm run build
+php artisan optimize:clear
+```
+
+- Never run `npm run dev` on the server. It writes `public/hot`, which points every page's CSS at `127.0.0.1:5174`, and visitors can't load it.
+- The `motorsports_*` tables are migrated from the Mobility X repo, not from here.
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
