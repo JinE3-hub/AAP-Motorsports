@@ -11,7 +11,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // Server-to-server from the Mobility X CMS; EventImageController checks the HMAC signature instead.
+        $middleware->validateCsrfTokens(except: ['media/events']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
