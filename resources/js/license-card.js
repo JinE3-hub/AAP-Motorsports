@@ -1,7 +1,5 @@
-import QRCode from 'qrcode';
 import { toCanvas } from 'html-to-image';
 
-const NAVY = '#002F6C';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Flip and tilt ---------- */
@@ -42,7 +40,7 @@ function setUpFlip(card, flipButton) {
         });
     }
 
-    // Turn over once on open, so racers know there is a back with the QR.
+    // Turn over once on open, so racers know the card has a back.
     setTimeout(() => card.classList.add('is-flipped'), 900);
     setTimeout(() => card.classList.remove('is-flipped'), 2300);
 }
@@ -50,35 +48,29 @@ function setUpFlip(card, flipButton) {
 /* ---------- Saved image: front above back ---------- */
 
 const EXPORT_WIDTH = 960;
+const EXPORT_HEIGHT = Math.round(EXPORT_WIDTH * 54 / 85.6);
 const GAP = 80;
 
 /**
  * Snapshots one face of the on-screen card. It is cloned flat (no 3D) into a hidden box so the
- * back can be captured without turning the card over, and the QR canvas is copied in as an image.
+ * back can be captured without turning the card over.
  */
 async function captureFace(face) {
     const stage = document.createElement('div');
     stage.className = 'ms-flip';
     stage.style.cssText = `position:fixed;left:-10000px;top:0;width:${EXPORT_WIDTH}px;pointer-events:none;`;
     const frame = document.createElement('div');
-    frame.style.cssText = 'position:relative;aspect-ratio:3/2;';
+    frame.style.cssText = 'position:relative;aspect-ratio:85.6/54;';
     const clone = face.cloneNode(true);
     clone.style.transform = 'none';
     clone.style.boxShadow = 'none';
-
-    face.querySelectorAll('canvas').forEach((canvas, i) => {
-        const image = document.createElement('img');
-        image.src = canvas.toDataURL('image/png');
-        image.className = canvas.className;
-        clone.querySelectorAll('canvas')[i].replaceWith(image);
-    });
 
     frame.appendChild(clone);
     stage.appendChild(frame);
     document.body.appendChild(stage);
 
     try {
-        const options = { pixelRatio: 2, cacheBust: true, width: EXPORT_WIDTH, height: EXPORT_WIDTH * 2 / 3 };
+        const options = { pixelRatio: 2, cacheBust: true, width: EXPORT_WIDTH, height: EXPORT_HEIGHT };
         try {
             return await toCanvas(clone, options);
         } catch {
@@ -120,14 +112,6 @@ function flash(element, text) {
 
 function init(root) {
     const data = root.dataset;
-
-    const qr = root.querySelector('[data-qr]');
-    if (qr) {
-        QRCode.toCanvas(qr, data.verifyUrl, { width: 360, margin: 0, color: { dark: NAVY, light: '#ffffff' } }, () => {
-            qr.style.width = '100%';
-            qr.style.height = '100%';
-        });
-    }
 
     const card = root.querySelector('[data-flip-card]');
     if (card) {

@@ -100,7 +100,7 @@ class LicenseTest extends TestCase
         }
     }
 
-    public function test_the_license_page_shows_a_flip_card_with_the_racer_in_front_and_the_qr_on_the_back(): void
+    public function test_the_license_page_shows_a_flip_card_with_the_racer_in_front_and_the_acknowledgement_of_risk_on_the_back(): void
     {
         $application = $this->licensed();
         $this->travelTo('2026-12-19 10:00');
@@ -110,28 +110,26 @@ class LicenseTest extends TestCase
             ->assertSee('data-flip-card', false)
             ->assertSee('data-card-face="front"', false)
             ->assertSee('ms-flip-back', false)
-            ->assertSee('data-qr', false)
-            ->assertSee('data-verify-url="'.route('licenses.verify', $application->license_token).'"', false)
-            ->assertSee('Competition Day License')
-            ->assertSee('REYES, MARIA LUNA')
-            ->assertDontSee('Digital Signature')
-            ->assertSee('"MAE"')
-            ->assertSee('No. '.$application->license_no)
-            ->assertSee('10/02/1996')
+            ->assertDontSee('data-qr', false)
+            ->assertSee('Day License')
+            ->assertSee('MARIA L. REYES')
+            ->assertSee('DRIVER')
+            ->assertSee('SLALOM')
+            ->assertSee('MAE')
+            ->assertSee('FEBRUARY 10, 1996')
             ->assertSee('MANILA')
-            ->assertSee('Day License (Slalom)')
-            ->assertSee('Restrictions')
-            ->assertSee('Round 2')
-            ->assertSee('Dec 20, 2026')
+            ->assertSee('DEC 20, 2026 · ROUND 2')
+            ->assertSee('Acknowledgement of Risk')
+            ->assertSee('MARIA LUNA REYES')
+            ->assertSee('License Placeholder')
             ->assertSee('Upcoming')
             ->assertDontSee('data-expired-stamp', false)
-            ->assertSee(config('services.motorsports.chairman_name'))
             ->assertSee('m••••@example.com')
             ->assertSee('e-License Pass')
             ->assertDontSee('Payment');
     }
 
-    public function test_after_race_day_the_license_stays_open_but_is_marked_expired_with_its_qr_stamped(): void
+    public function test_after_race_day_the_license_stays_open_but_is_marked_expired(): void
     {
         $application = $this->licensed();
         $this->travelTo('2026-12-21 09:00');
@@ -141,11 +139,9 @@ class LicenseTest extends TestCase
             ->assertSee('data-expired-stamp', false)
             ->assertSee('This Day License was for Sunday, Dec 20, 2026 and has expired.')
             ->assertDontSee('Show it at the gate on race day.')
-            ->assertSee('No. '.$application->license_no)
-            ->assertSee('REYES, MARIA LUNA')
-            ->assertSee('Day License (Slalom)')
-            ->assertSee('Round 2')
-            ->assertSee('Dec 20, 2026');
+            ->assertSee('MARIA L. REYES')
+            ->assertSee('SLALOM')
+            ->assertSee('DEC 20, 2026 · ROUND 2');
     }
 
     public function test_unknown_tokens_are_not_found(): void
