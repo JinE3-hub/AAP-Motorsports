@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 // Read only here: events are created in Mobility X → CMS → Motorsports.
 // validity() and dateRangeLabel() mirror App\Models\Central\Motorsports\MotorsportEvent in Mobility X.
@@ -59,10 +60,17 @@ class MotorsportEvent extends Model
         return $this->validity($on) === 'ongoing' && $this->offeredDisciplines()->exists();
     }
 
-    /** The header photo uploaded in the Mobility X CMS, served from this site's /media route. */
+    /**
+     * The header photo uploaded in the Mobility X CMS, served from this site's /media route.
+     * Null when the file isn't on this server's disk, so the default race photo shows instead.
+     */
     public function headerImageUrl(): ?string
     {
-        return filled($this->header_image_path) ? route('media', ['path' => $this->header_image_path]) : null;
+        if (blank($this->header_image_path) || ! Storage::disk('public')->exists($this->header_image_path)) {
+            return null;
+        }
+
+        return route('media', ['path' => $this->header_image_path]);
     }
 
     /** Inline style handing the event's photo to .hero-race; empty when it has none. */

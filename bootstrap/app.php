@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // TLS stops at Cloudflare and IIS only has an http binding, so without this the
         // request looks insecure and asset() hands the browser http:// URLs it then blocks.
         $middleware->trustProxies(at: '*');
+
+        // Server-to-server from the Mobility X CMS; EventImageController checks the HMAC signature instead.
+        $middleware->validateCsrfTokens(except: ['media/events']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
