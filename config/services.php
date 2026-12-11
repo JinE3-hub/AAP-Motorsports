@@ -33,9 +33,6 @@ return [
         'payment_enabled' => (bool) env('MOTORSPORTS_PAYMENT_ENABLED', false),
         // Shared with Mobility X: it signs the short-lived ID photo links the CMS shows staff.
         'media_key' => env('MOTORSPORTS_MEDIA_KEY', ''),
-        // Signs the back of every Day License; keep in step with Mobility X.
-        'chairman_name' => env('MOTORSPORTS_CHAIRMAN_NAME', 'Jose Armando L. Eduque'),
-        'chairman_title' => env('MOTORSPORTS_CHAIRMAN_TITLE', 'Chairman, Motorsports Committee'),
     ],
 
     // SMS for the applicant's mobile OTP; the same PromoTexter account as the Member Portal.

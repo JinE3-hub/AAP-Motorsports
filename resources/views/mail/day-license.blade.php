@@ -117,7 +117,7 @@
                                         <div style="width:30px;height:30px;line-height:30px;border-radius:8px;background:{{ $navy }};color:#FFD200;font-size:16px;text-align:center;">&#9638;</div>
                                     </td>
                                     <td style="padding:14px;font-size:13px;line-height:1.6;color:#475569;">
-                                        Please keep your Day License and QR code ready on race day for verification.
+                                        Please keep your Day License ready on race day for verification.
                                         You can also <strong style="color:{{ $navy }};">save it as an image</strong> from the license page in case the venue has weak signal.
                                     </td>
                                 </tr>
@@ -127,7 +127,7 @@
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;border-collapse:separate;">
                                 <tr>
                                     <td style="padding:14px;font-size:12px;line-height:1.6;color:#475569;">
-                                        <strong style="color:{{ $navy }};">Note:</strong> This Day License is personal and non-transferable. Keep this email&mdash;the link is your copy of the license, so please do not share your link or QR code with others.
+                                        <strong style="color:{{ $navy }};">Note:</strong> This Day License is personal and non-transferable. Keep this email&mdash;the link is your copy of the license, so please do not share your link with others.
                                         <div style="margin-top:8px;color:#94a3b8;">Didn't apply for this license? You can safely ignore this email, or contact AAP Motorsports for assistance.</div>
                                     </td>
                                 </tr>

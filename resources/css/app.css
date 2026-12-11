@@ -64,7 +64,7 @@
 
 .ms-flip-inner {
     position: relative;
-    aspect-ratio: 3 / 2;
+    aspect-ratio: 85.6 / 54; /* ID-1 card size */
     transform-style: preserve-3d;
     transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--tilt-y, 0deg) + var(--flip, 0deg)));
     transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -85,9 +85,9 @@
     overflow: hidden;
     border: 1px solid #CBD5E1;
     border-radius: 2.5cqw;
-    background: #F8FAFC;
-    color: #0F172A;
-    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    background: #FFFFFF;
+    color: #111827;
+    font-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     box-shadow: 0 18px 40px -18px rgba(0, 47, 108, 0.55), 0 2px 6px rgba(0, 47, 108, 0.15);
@@ -95,15 +95,6 @@
 
 .ms-flip-back {
     transform: rotateY(180deg);
-}
-
-.ms-card-mono {
-    font-family: 'Space Mono', ui-monospace, monospace;
-    font-variant-numeric: tabular-nums;
-}
-
-.ms-card-sign {
-    font-family: 'Caveat', cursive;
 }
 
 @media (prefers-reduced-motion: reduce) {

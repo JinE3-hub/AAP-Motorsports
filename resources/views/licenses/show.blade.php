@@ -1,7 +1,6 @@
 @php
     $photoUrl = route('licenses.photo', $application->license_token);
-    $givenNames = trim($application->first_name.' '.$application->middle_name);
-    $birthdate = $application->birthdate ? \Illuminate\Support\Carbon::parse($application->birthdate)->format('d/m/Y') : null;
+    $birthdate = $application->birthdate ? \Illuminate\Support\Carbon::parse($application->birthdate)->format('F j, Y') : null;
     [$stateLabel, $stateTone] = [
         'valid' => ['Valid today', 'bg-emerald-50 text-emerald-700 ring-emerald-600/30'],
         'upcoming' => ['Upcoming', 'bg-amber-50 text-amber-800 ring-amber-600/30'],
@@ -30,33 +29,28 @@
         <x-stepper current="license" class="mb-5 lg:mb-6" />
 
         <div class="grid gap-5 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
-            {{-- The license itself: a card that turns over to the QR --}}
+            {{-- The license itself: a card that turns over to the acknowledgement of risk --}}
             <div class="mx-auto w-full max-w-md lg:max-w-lg"
                 data-license-card
-                data-verify-url="{{ $verifyUrl }}"
                 data-license-no="{{ $application->license_no }}">
 
                 <x-license-card data-flip-card
                     :last-name="$application->last_name"
-                    :given-names="$givenNames"
+                    :given-names="$application->first_name"
+                    :middle-name="$application->middle_name"
                     :nickname="$application->nickname"
                     :discipline="$application->discipline_name"
-                    :license-no="$application->license_no"
                     :round="$application->round"
                     :race-date="$application->race_date->format('M d, Y')"
                     :birthdate="$birthdate"
                     :birthplace="$application->birthplace"
                     :address="$application->address"
                     :photo-url="$photoUrl"
-                    :expired="$state === 'expired'">
-                    <x-slot:qr>
-                        <canvas data-qr class="block h-full w-full" role="img" aria-label="QR code marshals scan to check this license"></canvas>
-                    </x-slot:qr>
-                </x-license-card>
+                    :expired="$state === 'expired'" />
 
                 <p class="mt-3 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-slate-500">
                     <span class="rounded-full px-2.5 py-0.5 font-bold ring-1 {{ $stateTone }}">{{ $stateLabel }}</span>
-                    Tap the card to see the back with your QR code.
+                    Tap the card to see the back.
                 </p>
 
                 <div class="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
@@ -87,7 +81,7 @@
                 <ol class="mt-3 space-y-3 text-sm text-slate-600">
                     @foreach ([
                         ['Open this page or your saved image.', 'Save the license now in case the track has weak signal.'],
-                        ['Show the QR code at the gate.', 'Marshals scan it; their phone checks it with AAP live.'],
+                        ['Show this license at the gate.', 'Marshals check your name, photo and validity.'],
                         ['Bring the ID you uploaded.', 'The photo on the license must match it.'],
                     ] as $i => [$title, $hint])
                         <li class="flex gap-3">
