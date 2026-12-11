@@ -117,7 +117,7 @@
                                         <div style="width:30px;height:30px;line-height:30px;border-radius:8px;background:{{ $navy }};color:#FFD200;font-size:16px;text-align:center;">&#9638;</div>
                                     </td>
                                     <td style="padding:14px;font-size:13px;line-height:1.6;color:#475569;">
-                                        Please keep your Day License ready on race day for verification.
+                                        Please keep your Day License and its gate QR ready on race day for verification.
                                         You can also <strong style="color:{{ $navy }};">save it as an image</strong> from the license page in case the venue has weak signal.
                                     </td>
                                 </tr>
