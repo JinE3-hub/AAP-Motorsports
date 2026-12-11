@@ -140,12 +140,16 @@ class EventApplicationTest extends TestCase
 
     public function test_the_header_shows_the_event_s_own_photo_or_the_default(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('motorsports/events/abc-123.jpg', 'x');
         $disciplineId = $this->discipline('event', 'Drag Race', 400);
         $withPhoto = $this->event(['header_image_path' => 'motorsports/events/abc-123.jpg'], [$disciplineId]);
+        $photoMissing = $this->event(['header_image_path' => 'motorsports/events/never-arrived.jpg'], [$disciplineId]);
         $withoutPhoto = $this->event([], [$disciplineId]);
 
         $this->get("/events/{$withPhoto}")->assertOk()
             ->assertSee("--hero-image: url(&#039;".route('media', ['path' => 'motorsports/events/abc-123.jpg'])."&#039;)", false);
+        $this->get("/events/{$photoMissing}")->assertOk()->assertDontSee('--hero-image', false);
         $this->get("/events/{$withoutPhoto}")->assertOk()->assertDontSee('--hero-image', false);
     }
 

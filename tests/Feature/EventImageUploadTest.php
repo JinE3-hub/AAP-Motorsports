@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -30,6 +31,12 @@ class EventImageUploadTest extends TestCase
     private function upload(UploadedFile $image, array $headers)
     {
         return $this->withHeaders($headers)->post('/media/events', ['image' => $image], ['Accept' => 'application/json']);
+    }
+
+    /** Laravel skips the CSRF check in tests, so this guards the exemption the CMS relies on. */
+    public function test_the_upload_endpoint_is_exempt_from_csrf(): void
+    {
+        $this->assertContains('media/events', app(ValidateCsrfToken::class)->getExcludedPaths());
     }
 
     public function test_a_signed_upload_is_stored_on_the_public_disk_and_served(): void
