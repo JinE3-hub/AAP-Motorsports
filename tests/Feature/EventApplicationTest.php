@@ -236,7 +236,9 @@ class EventApplicationTest extends TestCase
         $disciplineId = $this->discipline('event', 'Drag Race', 20000);
         $token = $this->event([], [$disciplineId]);
 
-        $component = $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId);
+        $component = $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
+            ->set('last_name', ' dela peña ')
+            ->set('email', 'Juan@Example.com');
         $component->call('submit')->assertHasNoErrors();
 
         $application = MotorsportApplication::where('event_id', end($this->eventIds))->firstOrFail();
@@ -244,8 +246,14 @@ class EventApplicationTest extends TestCase
 
         $raw = DB::table('motorsports_applications')->where('application_id', $application->application_id)->first();
 
-        $this->assertSame('Juan', $application->first_name);
-        $this->assertNotSame('Juan', $raw->first_name);
+        $this->assertSame('JUAN', $application->first_name);
+        $this->assertNotSame('JUAN', $raw->first_name);
+        $this->assertSame('DELA PEÑA', $application->last_name);
+        $this->assertSame('SANTOS', $application->middle_name);
+        $this->assertSame('JUN', $application->nickname);
+        $this->assertSame('123 RIZAL ST., BRGY. SAN ANTONIO, MAKATI CITY', $application->address);
+        $this->assertSame('MANILA', $application->birthplace);
+        $this->assertSame('ROUND 3', $application->round);
         $this->assertSame('09171234567', $application->mobile_no);
         $this->assertSame('juan@example.com', $application->email);
         $this->assertSame('20000.00', (string) $application->prize_amount);

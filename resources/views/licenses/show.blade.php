@@ -4,8 +4,8 @@
     [$stateLabel, $stateTone] = [
         'valid' => ['Valid today', 'bg-emerald-50 text-emerald-700 ring-emerald-600/30'],
         'upcoming' => ['Upcoming', 'bg-amber-50 text-amber-800 ring-amber-600/30'],
-        'expired' => ['Expired', 'bg-slate-100 text-slate-600 ring-slate-400/40'],
-    ][$state] ?? ['Not valid', 'bg-red-50 text-red-700 ring-red-600/30'];
+        'expired' => ['Expired', 'bg-red-50 text-red-700 ring-red-600/30'],
+    ][$state] ?? ['Invalid license', 'bg-red-50 text-red-700 ring-red-600/30'];
 @endphp
 
 <x-layouts.app :title="'Day License '.$application->license_no.' · AAP Motorsports'">

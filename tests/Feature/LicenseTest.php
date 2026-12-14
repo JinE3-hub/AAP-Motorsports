@@ -168,7 +168,7 @@ class LicenseTest extends TestCase
         $this->get($url)->assertOk()->assertSee('Valid today')->assertSee('Admit')->assertSee('Maria Luna Reyes')->assertSee($application->license_no);
 
         $this->travelTo('2026-12-21 07:00');
-        $this->get($url)->assertOk()->assertSee('Expired')->assertSee('Do not admit');
+        $this->get($url)->assertOk()->assertSee('Expired')->assertSee('Do not admit')->assertSee('That race day has passed.')->assertSee('bg-red-600', false);
     }
 
     public function test_a_license_for_a_deleted_event_is_not_valid(): void
@@ -177,7 +177,8 @@ class LicenseTest extends TestCase
         DB::table('motorsports_events')->where('event_id', $application->event_id)->update(['deleted_at' => now()]);
         $this->travelTo('2026-12-20 07:00');
 
-        $this->get(route('licenses.verify', $application->license_token))->assertOk()->assertSee('Not valid')->assertSee('Do not admit');
+        $this->get(route('licenses.verify', $application->license_token))->assertOk()
+            ->assertSee('Invalid license')->assertSee('Do not admit')->assertSee('Refer the driver to the AAP officials.');
     }
 
     public function test_the_photo_is_served_by_license_token_only(): void
