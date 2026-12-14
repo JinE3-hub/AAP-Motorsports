@@ -115,15 +115,16 @@ class LicenseTest extends TestCase
             ->assertSee('Gate check')
             ->assertSee('Day License')
             ->assertSee('MARIA L. REYES')
-            ->assertSee('DRIVER')
             ->assertSee('SLALOM')
             ->assertSee('MAE')
             ->assertSee('FEBRUARY 10, 1996')
             ->assertSee('MANILA')
-            ->assertSee('DEC 20, 2026 · ROUND 2')
+            ->assertSee('Valid Until')
+            ->assertSee('DEC 20, 2026')
+            ->assertDontSee('License Type')
             ->assertSee('Acknowledgement of Risk')
             ->assertSee('MARIA LUNA REYES')
-            ->assertSee('License Placeholder')
+            ->assertSee('Name of License Holder')
             ->assertSee('Upcoming')
             ->assertDontSee('data-expired-stamp', false)
             ->assertSee('m••••@example.com')
@@ -143,7 +144,7 @@ class LicenseTest extends TestCase
             ->assertDontSee('Show it at the gate on race day.')
             ->assertSee('MARIA L. REYES')
             ->assertSee('SLALOM')
-            ->assertSee('DEC 20, 2026 · ROUND 2');
+            ->assertSee('DEC 20, 2026');
     }
 
     public function test_unknown_tokens_are_not_found(): void

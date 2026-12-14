@@ -5,12 +5,17 @@ use App\Http\Controllers\IdPhotoController;
 use App\Http\Controllers\LicenseController;
 use App\Livewire\EventApplication;
 use App\Livewire\VerifyMobile;
+use App\Models\DisciplineType;
 use App\Models\MotorsportApplication;
 use App\Services\DayLicenseIssuer;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
-Route::view('/', 'home')->name('home');
+Route::get('/', fn () => view('home', [
+    // The landing page still opens if the shared Central DB is unreachable; the chips just hide.
+    'disciplines' => rescue(fn () => DisciplineType::active()->forEvents()->orderBy('name')->pluck('name'), collect(), false),
+    'paying' => (bool) config('services.motorsports.payment_enabled'),
+]))->name('home');
 
 // Event header photos the Mobility X CMS writes into storage/app/public. Only that folder is served.
 Route::get('/media/{path}', function (string $path) {

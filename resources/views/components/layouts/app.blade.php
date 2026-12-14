@@ -38,10 +38,7 @@
     <footer class="border-t border-slate-200 bg-white text-slate-500 safe-bottom">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] sm:text-xs">
             <p class="text-center sm:text-left">© {{ now()->year }} Automobile Association Philippines (AAP) Motorsports. All rights reserved.</p>
-            <div class="flex items-center gap-4">
-                <a href="https://www.aap.org.ph" target="_blank" rel="noopener" class="hover:text-navy">Terms &amp; Conditions</a>
-                <a href="https://www.aap.org.ph" target="_blank" rel="noopener" class="hover:text-navy">Privacy Policy</a>
-            </div>
+            <a href="https://www.aap.org.ph/privacy-policy" target="_blank" rel="noopener" class="hover:text-navy">Terms and Privacy Policy</a>
         </div>
     </footer>
 </body>

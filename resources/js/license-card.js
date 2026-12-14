@@ -7,20 +7,11 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 /* ---------- Flip and tilt ---------- */
 
 function setUpFlip(card, flipButton) {
-    const inner = card.querySelector('[data-flip-inner]');
-    const toggle = () => {
+    flipButton?.setAttribute('aria-pressed', 'false');
+    flipButton?.addEventListener('click', () => {
         card.classList.toggle('is-flipped');
-        inner.setAttribute('aria-pressed', card.classList.contains('is-flipped'));
-    };
-
-    inner.addEventListener('click', toggle);
-    inner.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            toggle();
-        }
+        flipButton.setAttribute('aria-pressed', card.classList.contains('is-flipped'));
     });
-    flipButton?.addEventListener('click', toggle);
 
     if (reducedMotion) {
         return;
@@ -41,10 +32,6 @@ function setUpFlip(card, flipButton) {
             card.style.setProperty('--tilt-y', '0deg');
         });
     }
-
-    // Turn over once on open, so racers know the card has a back.
-    setTimeout(() => card.classList.add('is-flipped'), 900);
-    setTimeout(() => card.classList.remove('is-flipped'), 2300);
 }
 
 /* ---------- Saved image: front, back, then the gate QR ---------- */

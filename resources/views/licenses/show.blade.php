@@ -41,7 +41,6 @@
                     :middle-name="$application->middle_name"
                     :nickname="$application->nickname"
                     :discipline="$application->discipline_name"
-                    :round="$application->round"
                     :race-date="$application->race_date->format('M d, Y')"
                     :birthdate="$birthdate"
                     :birthplace="$application->birthplace"
@@ -51,7 +50,7 @@
 
                 <p class="mt-3 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-slate-500">
                     <span class="rounded-full px-2.5 py-0.5 font-bold ring-1 {{ $stateTone }}">{{ $stateLabel }}</span>
-                    Tap the card to see the back.
+                    Press Flip to see the back.
                 </p>
 
                 <div class="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
