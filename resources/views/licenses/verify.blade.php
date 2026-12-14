@@ -5,9 +5,9 @@
             'bg-emerald-50 border-emerald-200', 'bg-emerald-600', 'text-emerald-900', 'border-emerald-300 text-emerald-800', 'M20 6 9 17l-5-5'],
         'upcoming' => ['Not valid today', 'Hold entry', 'This Day License is valid only on <strong>'.e($application->race_date->format('l, M d, Y')).'</strong>.',
             'bg-amber-50 border-amber-200', 'bg-amber-500', 'text-amber-900', 'border-amber-300 text-amber-800', $clock],
-        'expired' => ['Expired', 'Do not admit', 'This license was for '.$application->race_date->format('l, M d, Y').'.',
-            'bg-slate-100 border-slate-200', 'bg-slate-600', 'text-slate-800', 'border-slate-300 text-slate-700', $clock],
-        'invalid' => ['Not valid', 'Do not admit', 'This license is no longer valid.',
+        'expired' => ['Expired', 'Do not admit', 'This license was only for <strong>'.e($application->race_date->format('l, M d, Y')).'</strong>. That race day has passed.',
+            'bg-red-50 border-red-200', 'bg-red-600', 'text-red-900', 'border-red-300 text-red-800', $clock],
+        'invalid' => ['Invalid license', 'Do not admit', 'This license was cancelled or its event was removed. Refer the driver to the AAP officials.',
             'bg-red-50 border-red-200', 'bg-red-600', 'text-red-900', 'border-red-300 text-red-800', 'M18 6 6 18M6 6l12 12'],
     ][$state];
 @endphp

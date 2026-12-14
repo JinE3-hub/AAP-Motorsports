@@ -1,6 +1,7 @@
 @php
     // text-base (16px) stops iOS Safari from zooming in when a field is tapped.
     $input = 'w-full h-12 px-3.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm placeholder:text-slate-400 focus:outline-none focus:border-navy focus:ring-4 focus:ring-navy/10 transition';
+    $caps = 'uppercase placeholder:normal-case';
     $isOpen = $event->isOpen();
     // Running, but no disciplines chosen in the CMS yet: shown as not open.
     $state = $validity === 'ongoing' && ! $isOpen ? 'no-disciplines' : $validity;
@@ -296,23 +297,23 @@
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <x-field label="Last Name" name="last_name" required>
-                                        <input id="last_name" type="text" wire:model="last_name" autocomplete="family-name" placeholder="e.g. Santos" class="{{ $input }}">
+                                        <input id="last_name" type="text" autocapitalize="characters" wire:model="last_name" autocomplete="family-name" placeholder="e.g. Santos" class="{{ $input }} {{ $caps }}">
                                     </x-field>
                                     <x-field label="First Name" name="first_name" required>
-                                        <input id="first_name" type="text" wire:model="first_name" autocomplete="given-name" placeholder="e.g. Juan" class="{{ $input }}">
+                                        <input id="first_name" type="text" autocapitalize="characters" wire:model="first_name" autocomplete="given-name" placeholder="e.g. Juan" class="{{ $input }} {{ $caps }}">
                                     </x-field>
                                     <x-field label="Middle Name" name="middle_name">
-                                        <input id="middle_name" type="text" wire:model="middle_name" autocomplete="additional-name" placeholder="e.g. Cruz" class="{{ $input }}">
+                                        <input id="middle_name" type="text" autocapitalize="characters" wire:model="middle_name" autocomplete="additional-name" placeholder="e.g. Cruz" class="{{ $input }} {{ $caps }}">
                                     </x-field>
                                     <x-field label="Race Nickname / Callsign" name="nickname" required>
-                                        <input id="nickname" type="text" wire:model="nickname" placeholder="What the crew calls you" class="{{ $input }}">
+                                        <input id="nickname" type="text" autocapitalize="characters" wire:model="nickname" placeholder="What the crew calls you" class="{{ $input }} {{ $caps }}">
                                     </x-field>
                                 </div>
 
                                 <x-field label="Residential Address" name="address" required>
-                                    <textarea id="address" wire:model="address" rows="2" autocomplete="street-address"
+                                    <textarea id="address" wire:model="address" rows="2" autocomplete="street-address" autocapitalize="characters"
                                         placeholder="House / Unit no., Street, Barangay, City / Municipality, Province"
-                                        class="{{ str_replace('h-12', 'py-3', $input) }}"></textarea>
+                                        class="{{ str_replace('h-12', 'py-3', $input) }} {{ $caps }}"></textarea>
                                 </x-field>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -337,7 +338,7 @@
                                         <input id="birthdate" type="date" wire:model="birthdate" max="{{ $this->latestBirthdate() }}" autocomplete="bday" class="{{ $input }}">
                                     </x-field>
                                     <x-field label="Birthplace" name="birthplace" required>
-                                        <input id="birthplace" type="text" wire:model="birthplace" placeholder="City / Municipality, Province" class="{{ $input }}">
+                                        <input id="birthplace" type="text" autocapitalize="characters" wire:model="birthplace" placeholder="City / Municipality, Province" class="{{ $input }} {{ $caps }}">
                                     </x-field>
                                 </div>
                             </div>
@@ -408,8 +409,8 @@
                                                 <label for="round" class="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-slate-500">
                                                     Event Round <span class="text-red-500">*</span>
                                                 </label>
-                                                <input id="round" type="text" wire:model.blur="round" placeholder="e.g. Round 3"
-                                                    @class([$input, '!border-red-300' => $errors->has('round')])>
+                                                <input id="round" type="text" wire:model.blur="round" placeholder="e.g. Round 3" autocapitalize="characters"
+                                                    @class([$input, $caps, '!border-red-300' => $errors->has('round')])>
                                             </div>
                                             <div class="flex items-center justify-between gap-3 sm:pl-4">
                                                 <div class="flex min-w-0 items-center gap-2.5">
