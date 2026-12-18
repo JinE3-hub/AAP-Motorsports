@@ -30,19 +30,6 @@ class MotorsportEvent extends Model
         return $query->where('is_active', true);
     }
 
-    public function scopeWithHeaderImage(Builder $query): Builder
-    {
-        return $query->whereNotNull('header_image_path');
-    }
-
-    /** The newest active event's photo for pages that belong to no event; empty when none is on this server. */
-    public static function latestHeroStyle(): string
-    {
-        return static::active()->withHeaderImage()->latest('starts_at')->limit(5)->get()
-            ->map->heroStyle()
-            ->first(fn (string $style) => $style !== '', '');
-    }
-
     /** The disciplines chosen for this event in the CMS. */
     public function disciplines(): BelongsToMany
     {

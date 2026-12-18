@@ -39,7 +39,7 @@
 .hero-race {
     background:
         linear-gradient(90deg, rgba(7, 29, 74, 0.97) 0%, rgba(7, 29, 74, 0.88) 50%, rgba(7, 29, 74, 0.55) 100%),
-        var(--hero-image, none) center / cover no-repeat,
+        var(--hero-image, url('/images/motorsports-hero.jpg')) center / cover no-repeat,
         linear-gradient(160deg, #0b2a66 0%, #071D4A 45%, #050d24 100%);
 }
 
@@ -47,7 +47,7 @@
     .hero-race {
         background:
             linear-gradient(180deg, rgba(7, 29, 74, 0.80) 0%, rgba(7, 29, 74, 0.92) 100%),
-            var(--hero-image, none) center / cover no-repeat,
+            var(--hero-image, url('/images/motorsports-hero.jpg')) center / cover no-repeat,
             linear-gradient(160deg, #0b2a66 0%, #071D4A 45%, #050d24 100%);
     }
 }

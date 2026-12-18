@@ -7,7 +7,6 @@ use App\Livewire\EventApplication;
 use App\Livewire\VerifyMobile;
 use App\Models\DisciplineType;
 use App\Models\MotorsportApplication;
-use App\Models\MotorsportEvent;
 use App\Services\DayLicenseIssuer;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +15,6 @@ Route::get('/', fn () => view('home', [
     // The landing page still opens if the shared Central DB is unreachable; the chips just hide.
     'disciplines' => rescue(fn () => DisciplineType::active()->forEvents()->orderBy('name')->pluck('name'), collect(), false),
     'paying' => (bool) config('services.motorsports.payment_enabled'),
-    'heroStyle' => rescue(fn () => MotorsportEvent::latestHeroStyle(), '', false),
 ]))->name('home');
 
 // Event header photos the Mobility X CMS writes into storage/app/public. Only that folder is served.
