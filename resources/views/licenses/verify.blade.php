@@ -13,7 +13,7 @@
 @endphp
 
 <x-layouts.app :title="'License check · '.$application->license_no">
-    <section class="hero-race text-white border-b-4 border-brand-yellow">
+    <section class="hero-race text-white border-b-4 border-brand-yellow" style="{{ $event?->heroStyle() }}">
         <div class="mx-auto max-w-3xl px-4 pt-6 pb-20 sm:pt-8 sm:pb-24 flex flex-wrap items-end justify-between gap-4">
             <div>
                 <div class="text-[11px] font-bold uppercase tracking-[0.2em] text-white/70">QR Credential Scan</div>
