@@ -28,7 +28,7 @@
 
 <x-layouts.app>
     {{-- Hero --}}
-    <section class="hero-race text-white">
+    <section class="hero-race text-white" style="{{ $heroStyle }}">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-14">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-brand-yellow/60 bg-brand-yellow/10 px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-brand-yellow">
                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/></svg>
@@ -51,14 +51,14 @@
                 @endforeach
             </div>
         </div>
-        <div class="checker h-2"></div>
+        <div class="h-1 bg-brand-yellow"></div>
     </section>
 
     <div class="mx-auto max-w-6xl space-y-5 px-4 sm:px-6 py-8 sm:py-10">
         <div class="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
             {{-- Ready to Race? --}}
             <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-                <div class="hero-race flex h-36 sm:h-40 flex-col justify-between p-4 sm:p-5 text-white">
+                <div style="--hero-image: url('{{ asset('images/motorsports-hero.jpg') }}')" class="hero-race flex h-36 sm:h-40 flex-col justify-between p-4 sm:p-5 text-white">
                     <span class="inline-flex w-fit items-center gap-1.5 rounded-md bg-brand-yellow px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-navy">
                         <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg>
                         Competitor Guide
