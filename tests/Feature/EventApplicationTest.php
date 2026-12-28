@@ -169,7 +169,8 @@ class EventApplicationTest extends TestCase
             ->assertSee($event->eventDateLabel())
             ->assertDontSee('Event Window')
             ->assertDontSee('Open for Applications')
-            ->assertDontSee('--hero-image', false);
+            ->assertSee("--hero-image: url('".asset('images/motorsports-hero.jpg')."')", false)
+            ->assertDontSee('abc-123.jpg');
     }
 
     public function test_race_details_show_the_round_and_event_date_from_the_cms(): void

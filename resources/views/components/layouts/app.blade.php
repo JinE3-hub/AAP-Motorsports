@@ -9,7 +9,7 @@
     <link rel="icon" href="{{ asset('images/aap-logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col">
+<body style="--hero-image: url('{{ asset('images/motorsports-hero.jpg') }}')" class="min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col">
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 safe-top">
         <div class="mx-auto max-w-6xl h-14 sm:h-16 px-4 sm:px-6 flex items-center gap-3">
             <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-3 min-w-0">
