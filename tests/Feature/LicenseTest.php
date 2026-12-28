@@ -80,7 +80,7 @@ class LicenseTest extends TestCase
 
     public function test_the_license_number_is_the_registration_date_and_a_series_for_the_event(): void
     {
-        $this->assertSame('2027/01/10 - 0001', $this->licensed()->license_no);
+        $this->assertSame('20270110-0001', $this->licensed()->license_no);
     }
 
     public function test_issuing_twice_keeps_the_first_license_number_and_link(): void
@@ -106,9 +106,19 @@ class LicenseTest extends TestCase
         $second = $this->licensed($eventId);
         $otherEvent = $this->licensed();
 
-        $this->assertSame('2027/01/10 - 0001', $first->license_no);
-        $this->assertSame('2027/01/11 - 0002', $second->license_no);
-        $this->assertSame('2027/01/11 - 0001', $otherEvent->license_no);
+        $this->assertSame('20270110-0001', $first->license_no);
+        $this->assertSame('20270111-0002', $second->license_no);
+        $this->assertSame('20270111-0001', $otherEvent->license_no);
+    }
+
+    public function test_the_series_continues_after_licenses_issued_with_slashes(): void
+    {
+        $eventId = $this->event();
+        $this->application($eventId)->forceFill([
+            'license_no' => '2027/01/09 - 0003', 'license_token' => Str::random(40), 'status' => MotorsportApplication::STATUS_LICENSED,
+        ])->save();
+
+        $this->assertSame('20270110-0004', $this->licensed($eventId)->license_no);
     }
 
     public function test_the_license_number_keeps_the_registration_date_when_issued_later(): void
@@ -117,7 +127,7 @@ class LicenseTest extends TestCase
         $this->travelTo('2027-01-12 09:00');
         $application->issueLicense();
 
-        $this->assertSame('2027/01/10 - 0001', $application->fresh()->license_no);
+        $this->assertSame('20270110-0001', $application->fresh()->license_no);
     }
 
     public function test_the_backup_email_links_the_license_but_carries_no_private_details(): void
@@ -128,7 +138,7 @@ class LicenseTest extends TestCase
 
         $mail->assertSeeInHtml($url, false)
             ->assertSeeInHtml('personal and non-transferable')
-            ->assertSeeInHtml('2027/01/10 - 0001')
+            ->assertSeeInHtml('20270110-0001')
             ->assertSeeInHtml('Valid For')
             ->assertSeeInHtml('Jan 23 – 24, 2027')
             ->assertDontSeeInHtml('Race Date')
@@ -163,7 +173,7 @@ class LicenseTest extends TestCase
             ->assertSee('MARIA LUNA REYES')
             ->assertSee('Name of License Holder')
             ->assertSee('Not Yet Valid')
-            ->assertSee('2027/01/10 - 0001')
+            ->assertSee('20270110-0001')
             ->assertSeeText('Valid for Round 2 · Jan 23 – 24, 2027')
             ->assertDontSee('data-expired-stamp', false)
             ->assertSee('m••••@example.com')
@@ -209,7 +219,7 @@ class LicenseTest extends TestCase
 
         $this->travelTo('2027-01-23 07:00');
         $this->get($url)->assertOk()->assertSee('Valid')->assertSee('Admit')->assertSee('Maria Luna Reyes')
-            ->assertSee('2027/01/10 - 0001')->assertSee('Round 2')->assertSee('Event date')->assertDontSee('Do not admit');
+            ->assertSee('20270110-0001')->assertSee('Round 2')->assertSee('Event date')->assertDontSee('Do not admit');
 
         $this->travelTo('2027-01-24 23:00');
         $this->get($url)->assertOk()->assertSee('Admit')->assertDontSee('Do not admit');
