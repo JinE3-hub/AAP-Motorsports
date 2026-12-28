@@ -117,22 +117,20 @@
                     @endforeach
                 </dl>
 
-                <div class="mt-[1.1cqw] flex items-end gap-[1.6cqw] border-t-[0.12cqw] border-[#E5E7EB] pt-[0.6cqw]">
-                    <dl class="grid min-w-0 flex-1 grid-cols-2 gap-x-[1.6cqw]">
-                        @foreach ($eventRow as [$label, $value, $color])
-                            <div class="min-w-0">
-                                <dt class="text-[1.95cqw] font-medium uppercase italic leading-none text-[#6B7280]">{{ $label }}</dt>
-                                <dd class="mt-[0.4cqw] break-words {{ $fit($value, $halfWidth) }} font-bold uppercase leading-tight {{ $color }}">{{ $value }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-
-                    @if ($qrSvg)
-                        <div data-gate-qr class="w-[6.5cqw] shrink-0 rounded-[0.5cqw] border-[0.12cqw] border-[#E5E7EB] bg-white p-[0.35cqw] [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
-                            role="img" aria-label="Gate check QR">{!! $qrSvg !!}</div>
-                    @endif
-                </div>
+                <dl class="mt-[1.1cqw] grid grid-cols-2 gap-x-[1.6cqw] border-t-[0.12cqw] border-[#E5E7EB] pt-[1cqw]">
+                    @foreach ($eventRow as [$label, $value, $color])
+                        <div class="min-w-0">
+                            <dt class="text-[1.95cqw] font-medium uppercase italic leading-none text-[#6B7280]">{{ $label }}</dt>
+                            <dd class="mt-[0.4cqw] break-words {{ $fit($value, $halfWidth) }} font-bold uppercase leading-tight {{ $color }}">{{ $value }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
             </div>
+
+            @if ($qrSvg)
+                <div data-gate-qr class="absolute bottom-[12.2cqw] right-[3.5cqw] w-[15cqw] rounded-[0.8cqw] border-[0.12cqw] border-[#E5E7EB] bg-white p-[0.7cqw] shadow-sm [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+                    role="img" aria-label="Gate check QR">{!! $qrSvg !!}</div>
+            @endif
 
             <div class="absolute inset-x-0 bottom-0 h-[10.9cqw] overflow-hidden bg-[#17398C] text-white">
                 <div class="absolute left-[5cqw] top-1/2 -translate-y-1/2 leading-none">
