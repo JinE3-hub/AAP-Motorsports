@@ -1,5 +1,5 @@
 <x-layouts.app :title="'Application received · AAP Motorsports'">
-    <section class="hero-race text-white" style="{{ $application->event?->heroStyle() }}">
+    <section class="hero-race text-white">
         <div class="mx-auto max-w-2xl px-4 pt-7 pb-8">
             <div class="flex items-center gap-3">
                 <span class="w-11 h-11 shrink-0 rounded-full bg-emerald-400 text-navy flex items-center justify-center">
@@ -65,11 +65,11 @@
                 </div>
                 <div>
                     <dt class="text-xs text-slate-500">Round</dt>
-                    <dd class="font-semibold text-slate-800">{{ $application->round }}</dd>
+                    <dd class="font-semibold text-slate-800">{{ $application->round ?? '—' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs text-slate-500">Race date</dt>
-                    <dd class="font-semibold text-slate-800">{{ $application->race_date->format('M d, Y') }}</dd>
+                    <dt class="text-xs text-slate-500">Event date</dt>
+                    <dd class="font-semibold text-slate-800">{{ $application->event?->eventDateLabel() ?? '—' }}</dd>
                 </div>
             </dl>
         </section>

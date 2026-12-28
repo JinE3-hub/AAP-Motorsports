@@ -7,13 +7,13 @@ Hi {{ $application->first_name }}, your Day License is now active and ready to u
 • Status: Active
 • Driver Name: {{ $application->fullName() }}
 • Discipline: {{ $application->discipline_name }}
-• Round: {{ $application->round }}
-• Race Date: {{ $application->race_date->format('l, M d, Y') }}
+• Round: {{ $application->round ?? '—' }}
+• Valid For: {{ $application->event?->eventDateLabel() ?? '—' }}
 
 Open your Day License:
 {{ $licenseUrl }}
 
-Please keep your Day License and its gate QR ready on race day for verification.
+Your Day License is valid for every day of the event. Keep it and its gate QR ready at the gate for verification.
 You can also save it as an image from the license page in case the venue has weak signal.
 
 Note: This Day License is personal and non-transferable. Keep this email: the link is your copy of the license, so please do not share your link with others.

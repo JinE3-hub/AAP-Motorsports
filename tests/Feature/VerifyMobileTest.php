@@ -34,7 +34,7 @@ class VerifyMobileTest extends TestCase
         if (! config('central.crypto.shared.key') || ! config('central.crypto.shared.iv')) {
             $this->markTestSkipped('Requires CENTRAL_ENCRYPTION_KEY / CENTRAL_ENCRYPTION_IV.');
         }
-        if (! Schema::hasTable('motorsports_applications')) {
+        if (! Schema::hasColumn('motorsports_events', 'registration_opens_at')) {
             $this->markTestSkipped('Run the motorsports Central migrations from Mobility X first.');
         }
 
@@ -77,7 +77,7 @@ class VerifyMobileTest extends TestCase
             'event_id' => $eventId, 'id_photo_path' => 'x.jpg', 'last_name' => 'Dela Cruz', 'first_name' => 'Juan',
             'address' => 'Makati', 'mobile_no' => '09171234567', 'email' => 'juan@example.com', 'birthdate' => '1995-05-20',
             'birthplace' => 'Manila', 'discipline_type_id' => $disciplineId, 'discipline_name' => 'Drag',
-            'discipline_category' => 'event', 'prize_amount' => 400, 'round' => 'Round 1', 'race_date' => now()->toDateString(),
+            'discipline_category' => 'event', 'prize_amount' => 400, 'round' => 'Round 1',
         ]);
 
         if ($mine) {
@@ -120,7 +120,7 @@ class VerifyMobileTest extends TestCase
 
         $licensed = $application->fresh();
         $this->assertSame(MotorsportApplication::STATUS_LICENSED, $licensed->status);
-        $this->assertMatchesRegularExpression('/^[1-9]\d{5}$/', $licensed->license_no);
+        $this->assertMatchesRegularExpression('#^\d{4}/\d{2}/\d{2} - 0001$#', $licensed->license_no);
         $this->assertSame(40, strlen($licensed->license_token));
         $page->assertRedirect(route('licenses.show', $licensed->license_token));
         Mail::assertSent(DayLicenseIssued::class, fn (DayLicenseIssued $mail) => $mail->hasTo('juan@example.com')

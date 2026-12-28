@@ -7,10 +7,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Storage;
 
 // Read only here: events are created in Mobility X → CMS → Motorsports.
-// validity() and dateRangeLabel() mirror App\Models\Central\Motorsports\MotorsportEvent in Mobility X.
+// registrationOpensAt(), registrationOpensLabel(), roundLabel() and eventDateLabel() mirror App\Models\Central\Motorsports\MotorsportEvent in Mobility X.
 class MotorsportEvent extends Model
 {
     use SoftDeletes;
@@ -20,6 +19,8 @@ class MotorsportEvent extends Model
     protected $primaryKey = 'event_id';
 
     protected $casts = [
+        'round' => 'integer',
+        'registration_opens_at' => 'datetime',
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
         'is_active' => 'boolean',
@@ -28,19 +29,6 @@ class MotorsportEvent extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
-    }
-
-    public function scopeWithHeaderImage(Builder $query): Builder
-    {
-        return $query->whereNotNull('header_image_path');
-    }
-
-    /** The newest active event's photo for pages that belong to no event; empty when none is on this server. */
-    public static function latestHeroStyle(): string
-    {
-        return static::active()->withHeaderImage()->latest('starts_at')->limit(5)->get()
-            ->map->heroStyle()
-            ->first(fn (string $style) => $style !== '', '');
     }
 
     /** The disciplines chosen for this event in the CMS. */
@@ -55,51 +43,53 @@ class MotorsportEvent extends Model
         return $this->disciplines()->active()->forEvents()->orderBy('name');
     }
 
-    /** upcoming, ongoing or expired, to the minute of starts_at / ends_at. */
-    public function validity(?CarbonInterface $on = null): string
+    public function registrationOpensAt(): CarbonInterface
+    {
+        return $this->registration_opens_at?->copy() ?? $this->starts_at->copy();
+    }
+
+    /** "Dec 01, 2026", with the time only when registration opens later than midnight. */
+    public function registrationOpensLabel(): string
+    {
+        $opens = $this->registrationOpensAt();
+
+        return $opens->format('H:i') === '00:00' ? $opens->format('M d, Y') : $opens->format('M d, Y · g:i A');
+    }
+
+    /** upcoming before the opening date, open until the event ends, then closed. */
+    public function registrationState(?CarbonInterface $on = null): string
     {
         $now = $on ?? now();
 
-        if ($now->lt($this->starts_at)) {
-            return 'upcoming';
-        }
-
-        return $now->gt($this->ends_at) ? 'expired' : 'ongoing';
+        return match (true) {
+            $now->lt($this->registrationOpensAt()) => 'upcoming',
+            $now->gt($this->ends_at) => 'closed',
+            default => 'open',
+        };
     }
 
-    /** Open while it runs and while it offers at least one discipline. */
+    /** Open during the registration window while it offers at least one discipline. */
     public function isOpen(?CarbonInterface $on = null): bool
     {
-        return $this->validity($on) === 'ongoing' && $this->offeredDisciplines()->exists();
+        return $this->registrationState($on) === 'open' && $this->offeredDisciplines()->exists();
     }
 
-    /**
-     * The header photo uploaded in the Mobility X CMS, served from this site's /media route.
-     * Null when the file isn't on this server's disk, so the default race photo shows instead.
-     */
-    public function headerImageUrl(): ?string
+    public function roundLabel(): ?string
     {
-        if (blank($this->header_image_path) || ! Storage::disk('public')->exists($this->header_image_path)) {
-            return null;
-        }
-
-        return route('media', ['path' => $this->header_image_path]);
+        return $this->round ? 'Round '.$this->round : null;
     }
 
-    /** Inline style handing the event's photo to .hero-race; empty when it has none. */
-    public function heroStyle(): string
+    /** The event's dates without times, as racers see them: "Jan 23 – 24, 2027". */
+    public function eventDateLabel(): string
     {
-        $url = $this->headerImageUrl();
+        $start = $this->starts_at;
+        $end = $this->ends_at;
 
-        return $url ? "--hero-image: url('{$url}')" : '';
-    }
-
-    public function dateRangeLabel(): string
-    {
-        if ($this->starts_at->isSameDay($this->ends_at)) {
-            return $this->starts_at->format('M d, Y · g:i A').' – '.$this->ends_at->format('g:i A');
-        }
-
-        return $this->starts_at->format('M d, Y g:i A').' – '.$this->ends_at->format('M d, Y g:i A');
+        return match (true) {
+            $start->isSameDay($end) => $start->format('M d, Y'),
+            $start->isSameMonth($end) => $start->format('M d').' – '.$end->format('d, Y'),
+            $start->isSameYear($end) => $start->format('M d').' – '.$end->format('M d, Y'),
+            default => $start->format('M d, Y').' – '.$end->format('M d, Y'),
+        };
     }
 }

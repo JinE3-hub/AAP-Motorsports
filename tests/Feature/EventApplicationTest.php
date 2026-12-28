@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\EventApplication;
 use App\Models\MotorsportApplication;
+use App\Models\MotorsportEvent;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -31,7 +32,7 @@ class EventApplicationTest extends TestCase
         if (! config('central.crypto.shared.key') || ! config('central.crypto.shared.iv')) {
             $this->markTestSkipped('Requires CENTRAL_ENCRYPTION_KEY / CENTRAL_ENCRYPTION_IV.');
         }
-        if (! Schema::hasTable('motorsports_applications')) {
+        if (! Schema::hasColumn('motorsports_events', 'registration_opens_at')) {
             $this->markTestSkipped('Run the motorsports Central migrations from Mobility X first.');
         }
 
@@ -53,12 +54,13 @@ class EventApplicationTest extends TestCase
         parent::tearDown();
     }
 
-    /** An event (running by default) offering the given disciplines. */
+    /** An event (open for registration by default) offering the given disciplines. */
     private function event(array $attributes = [], array $disciplineIds = []): string
     {
         $token = Str::random(40);
         $eventId = DB::table('motorsports_events')->insertGetId($attributes + [
             'title' => 'Test Drag Fest '.Str::random(4),
+            'round' => 3,
             'discipline_category' => 'event',
             'starts_at' => now()->subHour(),
             'ends_at' => now()->addHours(8),
@@ -87,10 +89,10 @@ class EventApplicationTest extends TestCase
         return $component;
     }
 
-    private function discipline(string $category, string $name, float $prize): int
+    private function discipline(string $name, float $prize): int
     {
         return $this->disciplineIds[] = DB::table('motorsports_discipline_types')->insertGetId([
-            'category' => $category,
+            'category' => 'event',
             'name' => $name.' '.Str::random(4),
             'prize_amount' => $prize,
             'is_active' => true,
@@ -113,50 +115,98 @@ class EventApplicationTest extends TestCase
             'birthdate' => '1995-05-20',
             'birthplace' => 'Manila',
             'discipline_type_id' => $disciplineId,
-            'round' => 'Round 3',
-            'race_date' => now()->toDateString(),
             'confirm_accuracy' => true,
             'accept_no_refund' => true,
         ];
     }
 
+    /** Attributes of an application filed straight to the model, for the reference number tests. */
+    private function applicationAttributes(): array
+    {
+        if (! $this->eventIds) {
+            $this->event();
+        }
+
+        return [
+            'event_id' => end($this->eventIds), 'id_photo_path' => 'x.jpg', 'last_name' => 'Reyes', 'first_name' => 'Maria',
+            'address' => 'Makati', 'mobile_no' => '09171234567', 'email' => 'maria@example.com', 'birthdate' => '1996-02-10',
+            'birthplace' => 'Manila', 'discipline_type_id' => 1, 'discipline_name' => 'Slalom', 'discipline_category' => 'event',
+            'prize_amount' => 500,
+        ];
+    }
+
     public function test_the_form_lists_only_the_event_s_own_disciplines(): void
     {
-        $chosen = $this->discipline('event', 'Drag Race', 20000);
-        $notChosen = $this->discipline('event', 'Drift', 10000);
-        $international = $this->discipline('international', 'Drag Race', 50000);
-        $token = $this->event([], [$chosen, $international]);
+        $chosen = $this->discipline('Drag Race', 20000);
+        $notChosen = $this->discipline('Drift', 10000);
+        $token = $this->event([], [$chosen]);
 
         Livewire::test(EventApplication::class, ['token' => $token])
-            ->assertSee('Race Details')
             ->assertSeeHtml('value="'.$chosen.'"')
-            ->assertDontSeeHtml('value="'.$notChosen.'"')
-            ->assertDontSeeHtml('value="'.$international.'"');
+            ->assertDontSeeHtml('value="'.$notChosen.'"');
 
         $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $notChosen)
             ->call('submit')
             ->assertHasErrors(['discipline_type_id']);
     }
 
-    public function test_the_header_shows_the_event_s_own_photo_or_the_default(): void
+    public function test_the_header_shows_the_event_title_and_its_date_on_the_default_photo(): void
     {
-        Storage::fake('public');
-        Storage::disk('public')->put('motorsports/events/abc-123.jpg', 'x');
-        $disciplineId = $this->discipline('event', 'Drag Race', 400);
-        $withPhoto = $this->event(['header_image_path' => 'motorsports/events/abc-123.jpg'], [$disciplineId]);
-        $photoMissing = $this->event(['header_image_path' => 'motorsports/events/never-arrived.jpg'], [$disciplineId]);
-        $withoutPhoto = $this->event([], [$disciplineId]);
+        $disciplineId = $this->discipline('Drag Race', 400);
+        $token = $this->event([
+            'title' => 'Manila Drag Fest',
+            'header_image_path' => 'motorsports/events/abc-123.jpg',
+            'ends_at' => now()->addDay(),
+        ], [$disciplineId]);
+        $event = MotorsportEvent::findOrFail(end($this->eventIds));
 
-        $this->get("/events/{$withPhoto}")->assertOk()
-            ->assertSee("--hero-image: url(&#039;".route('media', ['path' => 'motorsports/events/abc-123.jpg'])."&#039;)", false);
-        $this->get("/events/{$photoMissing}")->assertOk()->assertDontSee('--hero-image', false);
-        $this->get("/events/{$withoutPhoto}")->assertOk()->assertDontSee('--hero-image', false);
+        $this->get("/events/{$token}")->assertOk()
+            ->assertSee('Day License')
+            ->assertDontSee('Race Day Pass')
+            ->assertSee('text-brand-yellow break-words">Manila Drag Fest</h1>', false)
+            ->assertDontSee('Day License Registration')
+            ->assertSee('Event Date')
+            ->assertSee($event->eventDateLabel())
+            ->assertDontSee('Event Window')
+            ->assertDontSee('Open for Applications')
+            ->assertDontSee('--hero-image', false);
+    }
+
+    public function test_race_details_show_the_round_and_event_date_from_the_cms(): void
+    {
+        $disciplineId = $this->discipline('Drag Race', 400);
+        $token = $this->event(['round' => 4], [$disciplineId]);
+        $event = MotorsportEvent::findOrFail(end($this->eventIds));
+
+        Livewire::test(EventApplication::class, ['token' => $token])
+            ->assertSee('Race Details')
+            ->assertDontSee('Race Details &amp; Category', false)
+            ->assertSee('Round 4')
+            ->assertSee($event->eventDateLabel())
+            ->assertDontSeeHtml('id="round"')
+            ->assertDontSeeHtml('race_date');
+    }
+
+    public function test_the_official_photo_asks_for_any_decent_photo(): void
+    {
+        $disciplineId = $this->discipline('Drag Race', 400);
+        $token = $this->event([], [$disciplineId]);
+
+        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
+            ->set('id_photo', null)
+            ->assertSee('Official Photo')
+            ->assertSee('Any decent photo with clear background')
+            ->assertDontSee('Government ID')
+            ->assertDontSee('driver&#039;s license', false)
+            ->call('submit')
+            ->assertHasErrors(['id_photo' => 'required'])
+            ->assertSee('Please upload a decent photo of yourself with a clear background.');
     }
 
     public function test_an_event_with_several_disciplines_asks_for_one_and_charges_its_fee(): void
     {
-        $drag = $this->discipline('event', 'Drag Race', 400);
-        $slalom = $this->discipline('event', 'Slalom', 500);
+        $drag = $this->discipline('Drag Race', 400);
+        $slalom = $this->discipline('Slalom', 500);
         $token = $this->event([], [$drag, $slalom]);
 
         Livewire::test(EventApplication::class, ['token' => $token])
@@ -168,30 +218,51 @@ class EventApplicationTest extends TestCase
             ->assertSee('₱500.00');
     }
 
-    public function test_an_expired_event_shows_the_closed_card_and_refuses_a_submit(): void
+    public function test_registration_is_closed_after_the_event_ends(): void
     {
-        $disciplineId = $this->discipline('event', 'Drag Race', 20000);
+        $disciplineId = $this->discipline('Drag Race', 20000);
         $token = $this->event(['starts_at' => now()->subDays(10), 'ends_at' => now()->subMinute()], [$disciplineId]);
 
         $this->get("/events/{$token}")->assertOk()->assertSee('Registration is Closed')->assertDontSee('Continue to Verify');
 
         $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
-            ->set('race_date', now()->subDays(2)->toDateString())
             ->call('submit')
             ->assertHasErrors(['form']);
 
         $this->assertSame(0, DB::table('motorsports_applications')->where('event_id', end($this->eventIds))->count());
     }
 
-    public function test_an_upcoming_event_is_not_open_yet(): void
+    public function test_registration_waits_for_its_opening_date(): void
     {
-        $disciplineId = $this->discipline('event', 'Drag Race', 20000);
+        $disciplineId = $this->discipline('Drag Race', 20000);
+        $opensOn = now()->addDays(3)->startOfDay();
+        $token = $this->event([
+            'registration_opens_at' => $opensOn->toDateString(),
+            'starts_at' => now()->addDays(10)->setTime(8, 0),
+            'ends_at' => now()->addDays(11)->setTime(17, 0),
+        ], [$disciplineId]);
+
+        $this->get("/events/{$token}")->assertOk()
+            ->assertSee('Gates open soon')
+            ->assertSee('Opens '.$opensOn->format('M d, Y'))
+            ->assertDontSee('Continue to Verify');
+
+        $this->travelTo($opensOn);
+        $this->get("/events/{$token}")->assertOk()->assertSee('Continue to Verify');
+        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
+            ->call('submit')
+            ->assertHasNoErrors();
+    }
+
+    public function test_without_an_opening_date_registration_opens_when_the_event_starts(): void
+    {
+        $disciplineId = $this->discipline('Drag Race', 20000);
         $startsAt = now()->addDay()->setTime(8, 0);
         $token = $this->event(['starts_at' => $startsAt, 'ends_at' => $startsAt->copy()->addHours(9)], [$disciplineId]);
 
         $this->get("/events/{$token}")->assertOk()
             ->assertSee('Gates open soon')
-            ->assertSee($startsAt->format('M d, Y'))
+            ->assertSee('Opens '.$startsAt->format('M d, Y'))
             ->assertDontSee('Continue to Verify');
     }
 
@@ -204,22 +275,24 @@ class EventApplicationTest extends TestCase
             ->assertDontSee('Continue to Verify');
     }
 
-    public function test_the_event_opens_and_closes_at_the_exact_times_in_manila(): void
+    public function test_the_registration_window_runs_from_the_opening_date_to_the_event_end_in_manila(): void
     {
         $this->assertSame('Asia/Manila', config('app.timezone'));
 
-        $disciplineId = $this->discipline('event', 'Drag Race', 20000);
-        $this->event(['starts_at' => '2026-12-05 08:00:00', 'ends_at' => '2026-12-05 17:00:00'], [$disciplineId]);
-        $event = \App\Models\MotorsportEvent::findOrFail(end($this->eventIds));
+        $disciplineId = $this->discipline('Drag Race', 20000);
+        $this->event(['registration_opens_at' => '2026-12-01', 'starts_at' => '2026-12-05 08:00:00', 'ends_at' => '2026-12-05 17:00:00'], [$disciplineId]);
+        $event = MotorsportEvent::findOrFail(end($this->eventIds));
 
-        $this->travelTo('2026-12-05 07:59:00');
-        $this->assertSame('upcoming', $event->validity());
+        $this->travelTo('2026-11-30 23:59:00');
+        $this->assertFalse($event->isOpen());
 
-        $this->travelTo('2026-12-05 12:00:00');
+        $this->travelTo('2026-12-01 00:00:00');
+        $this->assertTrue($event->isOpen());
+
+        $this->travelTo('2026-12-05 17:00:00');
         $this->assertTrue($event->isOpen());
 
         $this->travelTo('2026-12-05 17:01:00');
-        $this->assertSame('expired', $event->validity());
         $this->assertFalse($event->isOpen());
     }
 
@@ -231,9 +304,9 @@ class EventApplicationTest extends TestCase
         $this->get('/events/'.Str::random(40))->assertNotFound();
     }
 
-    public function test_a_valid_application_is_saved_encrypted_with_a_discipline_snapshot(): void
+    public function test_a_valid_application_is_saved_encrypted_with_the_event_s_round(): void
     {
-        $disciplineId = $this->discipline('event', 'Drag Race', 20000);
+        $disciplineId = $this->discipline('Drag Race', 20000);
         $token = $this->event([], [$disciplineId]);
 
         $component = $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
@@ -253,23 +326,72 @@ class EventApplicationTest extends TestCase
         $this->assertSame('JUN', $application->nickname);
         $this->assertSame('123 RIZAL ST., BRGY. SAN ANTONIO, MAKATI CITY', $application->address);
         $this->assertSame('MANILA', $application->birthplace);
-        $this->assertSame('ROUND 3', $application->round);
+        $this->assertSame('Round 3', $application->round);
+        $this->assertNull($raw->race_date);
         $this->assertSame('09171234567', $application->mobile_no);
         $this->assertSame('juan@example.com', $application->email);
         $this->assertSame('20000.00', (string) $application->prize_amount);
         $this->assertSame('event', $application->discipline_category);
         $this->assertSame(MotorsportApplication::STATUS_PENDING_OTP, $application->status);
         $this->assertNotNull($application->declarations_accepted_at);
-        $this->assertMatchesRegularExpression('/^MS-\d{6}-[A-Z0-9]{6}$/', $application->reference_no);
+        $this->assertMatchesRegularExpression('/^MS'.now()->format('ymd').'\d{6}$/', $application->reference_no);
         Storage::disk('local')->assertExists($application->id_photo_path);
 
         // Still pending OTP in the browser that applied: the received page sends it on to verify.
         $this->get(route('applications.submitted', $application))->assertRedirect(route('applications.verify', $application));
     }
 
+    public function test_an_event_without_a_round_saves_no_round(): void
+    {
+        $disciplineId = $this->discipline('Drag Race', 400);
+        $token = $this->event(['round' => null], [$disciplineId]);
+
+        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $this->assertNull(MotorsportApplication::where('event_id', end($this->eventIds))->firstOrFail()->round);
+    }
+
+    public function test_reference_numbers_run_on_across_days_and_skip_old_style_numbers(): void
+    {
+        $this->travelTo('2026-12-28 09:00');
+        $first = MotorsportApplication::createWithReferenceNo($this->applicationAttributes());
+
+        (new MotorsportApplication($this->applicationAttributes()))
+            ->forceFill(['reference_no' => 'MS-261228-'.Str::upper(Str::random(6))])
+            ->save();
+
+        $this->travelTo('2026-12-29 09:00');
+        $next = MotorsportApplication::createWithReferenceNo($this->applicationAttributes());
+
+        $this->assertMatchesRegularExpression('/^MS261228\d{6}$/', $first->reference_no);
+        $this->assertMatchesRegularExpression('/^MS261229\d{6}$/', $next->reference_no);
+        $this->assertSame((int) substr($first->reference_no, 8) + 1, (int) substr($next->reference_no, 8));
+    }
+
+    public function test_a_reference_number_taken_at_the_same_moment_is_retried_with_the_next(): void
+    {
+        $attributes = $this->applicationAttributes();
+        $taken = MotorsportApplication::nextReferenceNo();
+
+        // Another applicant files with the same number just before this insert lands.
+        MotorsportApplication::creating(function (MotorsportApplication $application) use ($attributes, $taken) {
+            if ($application->reference_no === $taken && ! MotorsportApplication::where('reference_no', $taken)->exists()) {
+                MotorsportApplication::withoutEvents(fn () => (new MotorsportApplication($attributes))
+                    ->forceFill(['reference_no' => $taken, 'status' => MotorsportApplication::STATUS_PENDING_OTP])
+                    ->save());
+            }
+        });
+
+        $next = MotorsportApplication::createWithReferenceNo($attributes);
+
+        $this->assertSame((int) substr($taken, 8) + 1, (int) substr($next->reference_no, 8));
+    }
+
     public function test_the_race_nickname_is_required(): void
     {
-        $disciplineId = $this->discipline('event', 'Drag Race', 400);
+        $disciplineId = $this->discipline('Drag Race', 400);
         $token = $this->event([], [$disciplineId]);
 
         $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
@@ -282,7 +404,7 @@ class EventApplicationTest extends TestCase
 
     public function test_both_declarations_must_be_accepted(): void
     {
-        $disciplineId = $this->discipline('event', 'Drag Race', 400);
+        $disciplineId = $this->discipline('Drag Race', 400);
         $token = $this->event([], [$disciplineId]);
 
         $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
@@ -296,7 +418,7 @@ class EventApplicationTest extends TestCase
 
     public function test_a_mobile_number_typed_after_the_plus_63_prefix_is_saved_as_09(): void
     {
-        $disciplineId = $this->discipline('event', 'Drag Race', 400);
+        $disciplineId = $this->discipline('Drag Race', 400);
         $token = $this->event([], [$disciplineId]);
 
         Livewire::test(EventApplication::class, ['token' => $token])
@@ -310,64 +432,5 @@ class EventApplicationTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertSame('09171234567', MotorsportApplication::where('event_id', end($this->eventIds))->firstOrFail()->mobile_no);
-    }
-
-    public function test_the_race_date_offers_the_event_days_and_refuses_a_past_one(): void
-    {
-        $disciplineId = $this->discipline('event', 'Drag Race', 400);
-        $token = $this->event(['starts_at' => now()->subDay()->startOfDay(), 'ends_at' => now()->addDay()->setTime(23, 59)], [$disciplineId]);
-
-        $page = Livewire::test(EventApplication::class, ['token' => $token]);
-        $calendar = $page->instance()->raceCalendar();
-        $days = collect($calendar['months'])->pluck('cells')->flatten(1)->values();
-
-        $this->assertSame('chips', $calendar['layout']);
-        $this->assertSame(now()->format('F Y'), $calendar['months'][0]['label']);
-        $this->assertSame([now()->toDateString(), now()->addDay()->toDateString()], $days->pluck('date')->all());
-        $this->assertTrue($days->every('selectable'));
-        $page->assertSeeHtml('value="'.now()->addDay()->toDateString().'"')
-            ->assertDontSeeHtml('value="'.now()->subDay()->toDateString().'"');
-
-        $page->set('race_date', now()->addDay()->toDateString())
-            ->assertSee('Selected: '.now()->addDay()->format('l, F j, Y'));
-
-        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
-            ->set('race_date', now()->subDay()->toDateString())
-            ->call('submit')
-            ->assertHasErrors(['race_date']);
-
-        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
-            ->set('race_date', now()->addDay()->toDateString())
-            ->call('submit')
-            ->assertHasNoErrors();
-    }
-
-    public function test_a_long_event_window_uses_a_month_calendar_opening_on_today(): void
-    {
-        $disciplineId = $this->discipline('event', 'Drag Race', 400);
-        $token = $this->event(['starts_at' => now()->subDays(5), 'ends_at' => now()->addDays(20)], [$disciplineId]);
-
-        $calendar = Livewire::test(EventApplication::class, ['token' => $token])->instance()->raceCalendar();
-
-        $days = collect($calendar['months'])->pluck('cells')->flatten(1)->filter();
-
-        $this->assertSame('calendar', $calendar['layout']);
-        $this->assertSame(0, $calendar['startMonth']);
-        $this->assertSame(now()->format('F Y'), $calendar['months'][0]['label']);
-        $this->assertSame(now()->addDays(20)->format('F Y'), end($calendar['months'])['label']);
-        $this->assertSame(now()->toDateString(), $days->first()['date']);
-        $leadingBlanks = collect($calendar['months'][0]['cells'])->takeWhile(fn ($cell) => $cell === null)->count();
-        $this->assertLessThan(7, $leadingBlanks);
-    }
-
-    public function test_a_race_date_outside_the_event_range_is_rejected(): void
-    {
-        $disciplineId = $this->discipline('event', 'Autocross', 15000);
-        $token = $this->event(['starts_at' => now()->subDay(), 'ends_at' => now()->addDays(5)], [$disciplineId]);
-
-        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
-            ->set('race_date', now()->addDays(30)->toDateString())
-            ->call('submit')
-            ->assertHasErrors(['race_date']);
     }
 }

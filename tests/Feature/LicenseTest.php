@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 // Same guards as VerifyMobileTest: runs only on a *_test Central DB that has the motorsports tables.
+// Every license here is for Round 2, held Jan 23 – 24, 2027, and registered on Jan 10, 2027.
 class LicenseTest extends TestCase
 {
     private array $eventIds = [];
@@ -27,12 +28,13 @@ class LicenseTest extends TestCase
         if (! config('central.crypto.shared.key') || ! config('central.crypto.shared.iv')) {
             $this->markTestSkipped('Requires CENTRAL_ENCRYPTION_KEY / CENTRAL_ENCRYPTION_IV.');
         }
-        if (! Schema::hasColumn('motorsports_applications', 'license_token')) {
+        if (! Schema::hasColumn('motorsports_events', 'registration_opens_at')) {
             $this->markTestSkipped('Run the motorsports Central migrations from Mobility X first.');
         }
 
         Storage::fake('local');
         config(['services.motorsports.payment_enabled' => false]);
+        $this->travelTo('2027-01-10 10:00');
     }
 
     protected function tearDown(): void
@@ -45,33 +47,40 @@ class LicenseTest extends TestCase
         parent::tearDown();
     }
 
-    private function application(array $attributes = []): MotorsportApplication
+    private function event(): int
     {
-        $eventId = $this->eventIds[] = DB::table('motorsports_events')->insertGetId([
-            'title' => 'License Cup '.Str::random(4), 'discipline_category' => 'event',
-            'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth(),
+        return $this->eventIds[] = DB::table('motorsports_events')->insertGetId([
+            'title' => 'License Cup '.Str::random(4), 'round' => 2, 'discipline_category' => 'event',
+            'registration_opens_at' => '2027-01-05', 'starts_at' => '2027-01-23 08:00:00', 'ends_at' => '2027-01-24 17:00:00',
             'qr_token' => Str::random(40), 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
         ]);
+    }
+
+    private function application(?int $eventId = null): MotorsportApplication
+    {
         Storage::disk('local')->putFileAs('motorsports/id-photos', UploadedFile::fake()->image('id.jpg', 60, 60), 'racer.jpg');
 
-        $application = MotorsportApplication::create($attributes + [
-            'event_id' => $eventId, 'id_photo_path' => 'motorsports/id-photos/racer.jpg',
+        return MotorsportApplication::createWithReferenceNo([
+            'event_id' => $eventId ?? $this->event(), 'id_photo_path' => 'motorsports/id-photos/racer.jpg',
             'last_name' => 'Reyes', 'first_name' => 'Maria', 'middle_name' => 'Luna', 'nickname' => 'Mae',
             'address' => 'Makati', 'mobile_no' => '09171234567', 'email' => 'maria@example.com', 'birthdate' => '1996-02-10',
             'birthplace' => 'Manila', 'discipline_type_id' => 1, 'discipline_name' => 'Slalom',
-            'discipline_category' => 'event', 'prize_amount' => 500, 'round' => 'Round 2', 'race_date' => '2026-12-20',
+            'discipline_category' => 'event', 'prize_amount' => 500, 'round' => 'Round 2',
             'status' => MotorsportApplication::STATUS_OTP_VERIFIED,
         ]);
-
-        return $application;
     }
 
-    private function licensed(array $attributes = []): MotorsportApplication
+    private function licensed(?int $eventId = null): MotorsportApplication
     {
-        $application = $this->application($attributes);
+        $application = $this->application($eventId);
         $application->issueLicense();
 
         return $application->fresh();
+    }
+
+    public function test_the_license_number_is_the_registration_date_and_a_series_for_the_event(): void
+    {
+        $this->assertSame('2027/01/10 - 0001', $this->licensed()->license_no);
     }
 
     public function test_issuing_twice_keeps_the_first_license_number_and_link(): void
@@ -80,8 +89,35 @@ class LicenseTest extends TestCase
         $first = [$application->license_no, $application->license_token];
 
         $application->issueLicense();
+        MotorsportApplication::find($application->application_id)->issueLicense();
 
         $this->assertSame($first, [$application->fresh()->license_no, $application->fresh()->license_token]);
+    }
+
+    public function test_the_series_runs_on_across_days_for_one_event_and_restarts_for_the_next(): void
+    {
+        $eventId = $this->event();
+        $this->application($eventId)->forceFill([
+            'license_no' => '654321', 'license_token' => Str::random(40), 'status' => MotorsportApplication::STATUS_LICENSED,
+        ])->save();
+
+        $first = $this->licensed($eventId);
+        $this->travelTo('2027-01-11 09:00');
+        $second = $this->licensed($eventId);
+        $otherEvent = $this->licensed();
+
+        $this->assertSame('2027/01/10 - 0001', $first->license_no);
+        $this->assertSame('2027/01/11 - 0002', $second->license_no);
+        $this->assertSame('2027/01/11 - 0001', $otherEvent->license_no);
+    }
+
+    public function test_the_license_number_keeps_the_registration_date_when_issued_later(): void
+    {
+        $application = $this->application();
+        $this->travelTo('2027-01-12 09:00');
+        $application->issueLicense();
+
+        $this->assertSame('2027/01/10 - 0001', $application->fresh()->license_no);
     }
 
     public function test_the_backup_email_links_the_license_but_carries_no_private_details(): void
@@ -92,7 +128,12 @@ class LicenseTest extends TestCase
 
         $mail->assertSeeInHtml($url, false)
             ->assertSeeInHtml('personal and non-transferable')
+            ->assertSeeInHtml('2027/01/10 - 0001')
+            ->assertSeeInHtml('Valid For')
+            ->assertSeeInHtml('Jan 23 – 24, 2027')
+            ->assertDontSeeInHtml('Race Date')
             ->assertSeeInText($url)
+            ->assertSeeInText('Valid For: Jan 23 – 24, 2027')
             ->assertSeeInText('personal and non-transferable');
 
         foreach (['Makati', '09171234567', '1996', '10/02/1996', 'Feb 10, 1996'] as $private) {
@@ -100,51 +141,53 @@ class LicenseTest extends TestCase
         }
     }
 
-    public function test_the_license_page_shows_the_card_and_a_gate_check_qr_below_it(): void
+    public function test_the_license_card_shows_valid_for_and_the_gate_qr_on_its_front(): void
     {
         $application = $this->licensed();
-        $this->travelTo('2026-12-19 10:00');
+        $this->travelTo('2027-01-22 10:00');
 
-        $this->get(route('licenses.show', $application->license_token))
+        $page = $this->get(route('licenses.show', $application->license_token))
             ->assertOk()
             ->assertSee('data-flip-card', false)
-            ->assertSee('data-card-face="front"', false)
-            ->assertSee('ms-flip-back', false)
-            ->assertSee('data-qr', false)
-            ->assertSee('data-verify-url="'.route('licenses.verify', $application->license_token).'"', false)
-            ->assertSee('Gate check')
             ->assertSee('Day License')
             ->assertSee('MARIA L. REYES')
             ->assertSee('SLALOM')
             ->assertSee('MAE')
             ->assertSee('FEBRUARY 10, 1996')
             ->assertSee('MANILA')
-            ->assertSee('Valid Until')
-            ->assertSee('DEC 20, 2026')
-            ->assertDontSee('License Type')
+            ->assertSee('Valid For')
+            ->assertSee('JAN 23 – 24, 2027')
+            ->assertDontSee('Valid Until')
+            ->assertDontSee('data-qr', false)
             ->assertSee('Acknowledgement of Risk')
             ->assertSee('MARIA LUNA REYES')
             ->assertSee('Name of License Holder')
-            ->assertSee('Upcoming')
+            ->assertSee('Not Yet Valid')
+            ->assertSee('2027/01/10 - 0001')
+            ->assertSeeText('Valid for Round 2 · Jan 23 – 24, 2027')
             ->assertDontSee('data-expired-stamp', false)
             ->assertSee('m••••@example.com')
             ->assertSee('e-License Pass')
             ->assertDontSee('Payment');
+
+        $html = $page->getContent();
+        $front = substr($html, strpos($html, 'data-card-face="front"'), strpos($html, 'data-card-face="back"') - strpos($html, 'data-card-face="front"'));
+        $this->assertMatchesRegularExpression('/data-gate-qr.*?aria-label="Gate check QR">\s*<svg/s', $front);
+        $this->assertSame(1, substr_count($html, 'data-gate-qr'));
     }
 
-    public function test_after_race_day_the_license_stays_open_but_is_marked_expired(): void
+    public function test_after_the_event_the_license_stays_open_but_is_marked_expired(): void
     {
         $application = $this->licensed();
-        $this->travelTo('2026-12-21 09:00');
+        $this->travelTo('2027-01-25 09:00');
 
         $this->get(route('licenses.show', $application->license_token))
             ->assertOk()
             ->assertSee('data-expired-stamp', false)
-            ->assertSee('This Day License was for Sunday, Dec 20, 2026 and has expired.')
-            ->assertDontSee('Show it at the gate on race day.')
+            ->assertSee('This Day License was for Round 2 · Jan 23 – 24, 2027 and has expired.', false)
+            ->assertDontSee('Your Day License is ready.')
             ->assertSee('MARIA L. REYES')
-            ->assertSee('SLALOM')
-            ->assertSee('DEC 20, 2026');
+            ->assertSee('JAN 23 – 24, 2027');
     }
 
     public function test_unknown_tokens_are_not_found(): void
@@ -156,29 +199,33 @@ class LicenseTest extends TestCase
         $this->get("/license/{$token}/photo")->assertNotFound();
     }
 
-    public function test_the_verify_page_is_valid_only_on_the_race_date(): void
+    public function test_the_verify_page_is_valid_for_every_day_of_the_round(): void
     {
         $application = $this->licensed();
         $url = route('licenses.verify', $application->license_token);
 
-        $this->travelTo('2026-12-19 18:00');
-        $this->get($url)->assertOk()->assertSee('Not valid today')->assertSee('Hold entry')->assertSee('Sunday, Dec 20, 2026');
+        $this->travelTo('2027-01-22 18:00');
+        $this->get($url)->assertOk()->assertSee('Not Yet Valid')->assertSee('Hold entry')->assertSee('Jan 23 – 24, 2027')->assertDontSee('Race date');
 
-        $this->travelTo('2026-12-20 07:00');
-        $this->get($url)->assertOk()->assertSee('Valid today')->assertSee('Admit')->assertSee('Maria Luna Reyes')->assertSee($application->license_no);
+        $this->travelTo('2027-01-23 07:00');
+        $this->get($url)->assertOk()->assertSee('Valid')->assertSee('Admit')->assertSee('Maria Luna Reyes')
+            ->assertSee('2027/01/10 - 0001')->assertSee('Round 2')->assertSee('Event date')->assertDontSee('Do not admit');
 
-        $this->travelTo('2026-12-21 07:00');
-        $this->get($url)->assertOk()->assertSee('Expired')->assertSee('Do not admit')->assertSee('That race day has passed.')->assertSee('bg-red-600', false);
+        $this->travelTo('2027-01-24 23:00');
+        $this->get($url)->assertOk()->assertSee('Admit')->assertDontSee('Do not admit');
+
+        $this->travelTo('2027-01-25 07:00');
+        $this->get($url)->assertOk()->assertSee('Expired')->assertSee('Do not admit')->assertSee('That event has ended.')->assertSee('bg-red-600', false);
     }
 
     public function test_a_license_for_a_deleted_event_is_not_valid(): void
     {
         $application = $this->licensed();
         DB::table('motorsports_events')->where('event_id', $application->event_id)->update(['deleted_at' => now()]);
-        $this->travelTo('2026-12-20 07:00');
+        $this->travelTo('2027-01-23 10:00');
 
         $this->get(route('licenses.verify', $application->license_token))->assertOk()
-            ->assertSee('Invalid license')->assertSee('Do not admit')->assertSee('Refer the driver to the AAP officials.');
+            ->assertSee('Invalid / Not Found')->assertSee('Do not admit')->assertSee('Refer the driver to the AAP officials.');
     }
 
     public function test_the_photo_is_served_by_license_token_only(): void
@@ -206,6 +253,7 @@ class LicenseTest extends TestCase
             ->assertOk()
             ->assertSee('Your Day License is ready')
             ->assertSee('m••••@example.com')
+            ->assertSee('Jan 23 – 24, 2027')
             ->assertDontSee($application->license_token);
     }
 
