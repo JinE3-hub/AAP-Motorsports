@@ -196,6 +196,14 @@ class MotorsportApplication extends Model
         return $this->belongsTo(MotorsportEvent::class, 'event_id', 'event_id');
     }
 
+    public const MOBILE_RULE = 'regex:/^(\+?63|0)?9\d{9}$/';
+
+    /** Any accepted PH input (917…, 0917…, +63917…) to +639XXXXXXXXX. */
+    public static function formatMobile(string $mobile): string
+    {
+        return '+63'.substr(preg_replace('/\D/', '', $mobile), -10);
+    }
+
     /** +63 917 ••• 4567 */
     public function maskedMobile(): string
     {

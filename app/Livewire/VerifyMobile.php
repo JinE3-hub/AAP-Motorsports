@@ -104,12 +104,12 @@ class VerifyMobile extends Component
 
         $this->new_mobile_no = preg_replace('/[\s\-()]/', '', $this->new_mobile_no);
         $this->validate(
-            ['new_mobile_no' => ['required', 'regex:/^(\+?63|0)?9\d{9}$/']],
+            ['new_mobile_no' => ['required', MotorsportApplication::MOBILE_RULE]],
             ['new_mobile_no.required' => 'Enter your mobile number.', 'new_mobile_no.regex' => 'Enter a PH mobile number, e.g. 917 123 4567.'],
         );
 
-        $mobile = '0'.substr($this->new_mobile_no, -10);
-        if ($mobile === $this->application->mobile_no) {
+        $mobile = MotorsportApplication::formatMobile($this->new_mobile_no);
+        if ($mobile === MotorsportApplication::formatMobile((string) $this->application->mobile_no)) {
             $this->addError('new_mobile_no', 'That is already the number on your application.');
 
             return;

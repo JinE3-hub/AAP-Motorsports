@@ -307,7 +307,7 @@
                                                 <span aria-hidden="true">🇵🇭</span> +63
                                             </span>
                                             <input id="mobile_no" type="tel" inputmode="numeric" wire:model="mobile_no" autocomplete="tel-national"
-                                                placeholder="917 123 4567" maxlength="13"
+                                                placeholder="9171234567" x-on:input="$el.value = window.phMobileDigits($el.value)"
                                                 class="min-w-0 flex-1 border-0 bg-transparent px-3 text-base sm:text-sm placeholder:text-slate-400 focus:outline-none focus:ring-0">
                                         </div>
                                     </x-field>

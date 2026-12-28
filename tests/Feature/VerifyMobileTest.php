@@ -199,7 +199,18 @@ class VerifyMobileTest extends TestCase
 
         $page->call('startChangingNumber')->set('new_mobile_no', '918 765 4321')->call('changeNumber')->assertHasNoErrors();
 
-        $this->assertSame('09187654321', $application->fresh()->mobile_no);
+        $this->assertSame('+639187654321', $application->fresh()->mobile_no);
         Http::assertSent(fn ($request) => $request['to'] === '+639187654321');
+    }
+
+    public function test_changing_to_the_same_number_in_another_format_is_refused(): void
+    {
+        $application = $this->application();
+        $page = Livewire::test(VerifyMobile::class, ['application' => $application]);
+
+        $page->call('startChangingNumber')->set('new_mobile_no', '+63 917 123 4567')->call('changeNumber')
+            ->assertHasErrors('new_mobile_no');
+
+        $this->assertSame('09171234567', $application->fresh()->mobile_no);
     }
 }
