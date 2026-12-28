@@ -306,8 +306,8 @@
                                             <span class="flex items-center gap-1.5 border-r border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-700">
                                                 <span aria-hidden="true">🇵🇭</span> +63
                                             </span>
-                                            <input id="mobile_no" type="tel" inputmode="numeric" wire:model="mobile_no" autocomplete="tel-national"
-                                                placeholder="9171234567" x-on:input="$el.value = window.phMobileDigits($el.value)"
+                                            <input id="mobile_no" type="tel" inputmode="numeric" wire:model.blur="mobile_no" autocomplete="tel-national"
+                                                placeholder="9171234567" x-on:input="$el.value = window.phMobileDigits($el.value); $wire.mobile_no = $el.value"
                                                 class="min-w-0 flex-1 border-0 bg-transparent px-3 text-base sm:text-sm placeholder:text-slate-400 focus:outline-none focus:ring-0">
                                         </div>
                                     </x-field>

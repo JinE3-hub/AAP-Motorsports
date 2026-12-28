@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\EventApplication;
 use App\Models\MotorsportApplication;
 use App\Models\MotorsportEvent;
+use App\Services\ApplicationDraft;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -305,18 +306,65 @@ class EventApplicationTest extends TestCase
         $this->get('/events/'.Str::random(40))->assertNotFound();
     }
 
-    public function test_a_valid_application_is_saved_encrypted_with_the_event_s_round(): void
+    public function test_next_keeps_the_application_as_an_encrypted_draft_and_saves_no_row(): void
+    {
+        $disciplineId = $this->discipline('Drag Race', 400);
+        $token = $this->event([], [$disciplineId]);
+
+        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
+            ->call('submit')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('events.verify', $token));
+
+        $this->assertFalse(MotorsportApplication::where('event_id', end($this->eventIds))->exists());
+        $draft = ApplicationDraft::for($token);
+        $this->assertStringStartsWith(ApplicationDraft::PENDING_DIR.'/', $draft['photo_path']);
+        Storage::disk('local')->assertExists($draft['photo_path']);
+        $this->assertSame('JUAN', $draft['attributes']['first_name']);
+        $this->assertStringNotContainsString('JUAN', (string) session('ms_draft'));
+    }
+
+    public function test_next_again_replaces_the_draft_and_its_pending_photo(): void
+    {
+        $disciplineId = $this->discipline('Drag Race', 400);
+        $token = $this->event([], [$disciplineId]);
+
+        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)->call('submit');
+        $first = ApplicationDraft::for($token);
+        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
+            ->set('first_name', 'pedro')
+            ->call('submit');
+        $second = ApplicationDraft::for($token);
+
+        $this->assertNotSame($first['id'], $second['id']);
+        $this->assertSame('PEDRO', $second['attributes']['first_name']);
+        Storage::disk('local')->assertMissing($first['photo_path']);
+        Storage::disk('local')->assertExists($second['photo_path']);
+        $this->assertFalse(MotorsportApplication::where('event_id', end($this->eventIds))->exists());
+    }
+
+    public function test_the_form_explains_when_the_draft_expired(): void
+    {
+        $token = $this->event([], [$this->discipline('Drag Race', 400)]);
+
+        session()->flash('ms_draft_expired', true);
+
+        Livewire::test(EventApplication::class, ['token' => $token])
+            ->assertSee('Your session expired before the mobile number was verified');
+    }
+
+    public function test_a_completed_draft_is_saved_encrypted_with_the_event_s_round(): void
     {
         $disciplineId = $this->discipline('Drag Race', 20000);
         $token = $this->event([], [$disciplineId]);
 
-        $component = $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
+        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
             ->set('last_name', ' dela peña ')
-            ->set('email', 'Juan@Example.com');
-        $component->call('submit')->assertHasNoErrors();
+            ->set('email', 'Juan@Example.com')
+            ->call('submit')
+            ->assertHasNoErrors();
 
-        $application = MotorsportApplication::where('event_id', end($this->eventIds))->firstOrFail();
-        $component->assertRedirect(route('applications.verify', $application));
+        $application = ApplicationDraft::complete(ApplicationDraft::for($token))->fresh();
 
         $raw = DB::table('motorsports_applications')->where('application_id', $application->application_id)->first();
 
@@ -333,13 +381,19 @@ class EventApplicationTest extends TestCase
         $this->assertSame('juan@example.com', $application->email);
         $this->assertSame('20000.00', (string) $application->prize_amount);
         $this->assertSame('event', $application->discipline_category);
-        $this->assertSame(MotorsportApplication::STATUS_PENDING_OTP, $application->status);
+        $this->assertSame(MotorsportApplication::STATUS_OTP_VERIFIED, $application->status);
         $this->assertNotNull($application->declarations_accepted_at);
         $this->assertMatchesRegularExpression('/^MS'.now()->format('ymd').'\d{6}$/', $application->reference_no);
+        $this->assertStringStartsNotWith(ApplicationDraft::PENDING_DIR, $application->id_photo_path);
         Storage::disk('local')->assertExists($application->id_photo_path);
+    }
 
-        // Still pending OTP in the browser that applied: the received page sends it on to verify.
-        $this->get(route('applications.submitted', $application))->assertRedirect(route('applications.verify', $application));
+    public function test_an_old_pending_application_link_goes_back_to_the_event_form(): void
+    {
+        $token = $this->event();
+        $pending = MotorsportApplication::createWithReferenceNo(['event_id' => end($this->eventIds)] + $this->applicationAttributes());
+
+        $this->get(route('applications.verify', $pending))->assertRedirect(route('events.apply', $token));
     }
 
     public function test_an_event_without_a_round_saves_no_round(): void
@@ -351,7 +405,7 @@ class EventApplicationTest extends TestCase
             ->call('submit')
             ->assertHasNoErrors();
 
-        $this->assertNull(MotorsportApplication::where('event_id', end($this->eventIds))->firstOrFail()->round);
+        $this->assertNull(ApplicationDraft::for($token)['attributes']['round']);
     }
 
     public function test_reference_numbers_run_on_across_days_and_skip_old_style_numbers(): void
@@ -432,7 +486,7 @@ class EventApplicationTest extends TestCase
             ->call('submit')
             ->assertHasNoErrors();
 
-        $this->assertSame('+639171234567', MotorsportApplication::where('event_id', end($this->eventIds))->firstOrFail()->mobile_no);
+        $this->assertSame('+639171234567', ApplicationDraft::for($token)['attributes']['mobile_no']);
     }
 
     public function test_a_mobile_number_that_is_not_10_digits_after_plus_63_is_rejected(): void
@@ -448,5 +502,21 @@ class EventApplicationTest extends TestCase
         }
 
         $this->assertFalse(MotorsportApplication::where('event_id', end($this->eventIds))->exists());
+    }
+
+    public function test_fixing_the_mobile_number_clears_its_error_before_submitting_again(): void
+    {
+        $disciplineId = $this->discipline('Drag Race', 400);
+        $token = $this->event([], [$disciplineId]);
+
+        $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
+            ->set('mobile_no', '0951233215')
+            ->assertHasErrors(['mobile_no' => 'regex'])
+            ->set('mobile_no', '9512332151')
+            ->assertHasNoErrors('mobile_no')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $this->assertSame('+639512332151', ApplicationDraft::for($token)['attributes']['mobile_no']);
     }
 }

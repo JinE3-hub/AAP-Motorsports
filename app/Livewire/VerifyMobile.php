@@ -3,14 +3,18 @@
 namespace App\Livewire;
 
 use App\Models\MotorsportApplication;
+use App\Services\ApplicationDraft;
 use App\Services\DayLicenseIssuer;
 use App\Services\MobileOtp;
 use Livewire\Component;
 
-/** Step 2: the applicant proves the mobile number is theirs with a one-time SMS code. */
+/**
+ * Step 2: the applicant proves the mobile number is theirs with a one-time SMS code.
+ * The application is saved only once the code is correct; until then it is a session draft.
+ */
 class VerifyMobile extends Component
 {
-    public MotorsportApplication $application;
+    public string $token;
 
     public string $code = '';
 
@@ -23,23 +27,25 @@ class VerifyMobile extends Component
 
     public ?string $notice = null;
 
-    public function mount(MotorsportApplication $application, MobileOtp $otp)
+    public function mount(string $token, MobileOtp $otp)
     {
-        $this->application = $application;
+        $this->token = $token;
+        $draft = ApplicationDraft::for($token);
 
-        if ($application->status !== MotorsportApplication::STATUS_PENDING_OTP) {
-            return $this->redirectRoute('applications.submitted', $application);
+        if (! $draft) {
+            return $this->backToForm();
         }
 
-        if ($application->belongsToThisBrowser() && ! $otp->hasActiveCode($application)) {
-            $this->deliver($otp);
+        if (! $otp->hasActiveCode($draft['id'])) {
+            $this->deliver($otp, $draft);
         }
     }
 
     public function verify(MobileOtp $otp, DayLicenseIssuer $licenses)
     {
-        if (! $this->canAct()) {
-            return null;
+        $draft = ApplicationDraft::for($this->token);
+        if (! $draft) {
+            return $this->backToForm();
         }
 
         $this->code = preg_replace('/\D/', '', $this->code);
@@ -48,23 +54,23 @@ class VerifyMobile extends Component
             ['code.required' => 'Enter the 6-digit code.', 'code.digits' => 'Enter all 6 digits of the code.'],
         );
 
-        $result = $otp->verify($this->application, $this->code);
+        $result = $otp->verify($draft['id'], $this->code);
 
         if ($result === 'ok') {
-            $this->application->update(['status' => MotorsportApplication::STATUS_OTP_VERIFIED]);
+            $application = ApplicationDraft::complete($draft);
 
             if (config('services.motorsports.payment_enabled')) {
-                return $this->redirectRoute('applications.submitted', $this->application);
+                return $this->redirectRoute('applications.submitted', $application);
             }
 
-            $licenses->issue($this->application);
+            $licenses->issue($application);
 
-            return $this->redirectRoute('licenses.show', $this->application->license_token);
+            return $this->redirectRoute('licenses.show', $application->license_token);
         }
 
         $this->code = '';
         $this->dispatch('otp-reset');
-        $left = $otp->attemptsLeft($this->application);
+        $left = $otp->attemptsLeft($draft['id']);
         $this->addError('code', match ($result) {
             'wrong' => "That code is incorrect. {$left} ".($left === 1 ? 'try' : 'tries').' left.',
             'expired' => 'This code has expired. Please send a new one.',
@@ -74,13 +80,18 @@ class VerifyMobile extends Component
         return null;
     }
 
-    public function resend(MobileOtp $otp): void
+    public function resend(MobileOtp $otp)
     {
-        if ($this->canAct()) {
-            $this->code = '';
-            $this->dispatch('otp-reset');
-            $this->deliver($otp);
+        $draft = ApplicationDraft::for($this->token);
+        if (! $draft) {
+            return $this->backToForm();
         }
+
+        $this->code = '';
+        $this->dispatch('otp-reset');
+        $this->deliver($otp, $draft);
+
+        return null;
     }
 
     public function startChangingNumber(): void
@@ -96,10 +107,11 @@ class VerifyMobile extends Component
         $this->resetErrorBag();
     }
 
-    public function changeNumber(MobileOtp $otp): void
+    public function changeNumber(MobileOtp $otp)
     {
-        if (! $this->canAct()) {
-            return;
+        $draft = ApplicationDraft::for($this->token);
+        if (! $draft) {
+            return $this->backToForm();
         }
 
         $this->new_mobile_no = preg_replace('/[\s\-()]/', '', $this->new_mobile_no);
@@ -109,47 +121,51 @@ class VerifyMobile extends Component
         );
 
         $mobile = MotorsportApplication::formatMobile($this->new_mobile_no);
-        if ($mobile === MotorsportApplication::formatMobile((string) $this->application->mobile_no)) {
+        if ($mobile === $draft['attributes']['mobile_no']) {
             $this->addError('new_mobile_no', 'That is already the number on your application.');
 
-            return;
+            return null;
         }
 
-        $this->application->update(['mobile_no' => $mobile]);
-        $otp->forget($this->application);
+        ApplicationDraft::changeMobile($mobile);
+        $otp->forget($draft['id']);
         $this->changingNumber = false;
         $this->code = '';
         $this->dispatch('otp-reset');
-        $this->deliver($otp);
+        $this->deliver($otp, ApplicationDraft::for($this->token));
+
+        return null;
     }
 
-    private function deliver(MobileOtp $otp): void
+    private function deliver(MobileOtp $otp, array $draft): void
     {
-        $sent = $otp->send($this->application, request()->ip());
+        $application = MotorsportApplication::fromDraft($draft);
+        $sent = $otp->send($draft['id'], $application->mobile_no, request()->ip());
 
         if (app()->isLocal() && $sent['code']) {
             $this->previewCode = $sent['code'];
         }
-        $this->notice = $sent['ok'] ? 'We sent a 6-digit code to '.$this->application->maskedMobile().'.' : null;
+        $this->notice = $sent['ok'] ? 'We sent a 6-digit code to '.$application->maskedMobile().'.' : null;
         if (! $sent['ok']) {
             $this->addError('send', $sent['message']);
         }
     }
 
-    private function canAct(): bool
+    private function backToForm()
     {
-        $this->application->refresh();
+        session()->flash('ms_draft_expired', true);
 
-        return $this->application->belongsToThisBrowser()
-            && $this->application->status === MotorsportApplication::STATUS_PENDING_OTP;
+        return $this->redirectRoute('events.apply', $this->token);
     }
 
     public function render(MobileOtp $otp)
     {
+        $draft = ApplicationDraft::for($this->token);
+
         return view('livewire.verify-mobile', [
-            'mine' => $this->application->belongsToThisBrowser(),
-            'expiresAt' => $otp->expiresAt($this->application),
-            'cooldown' => $otp->cooldownRemaining($this->application),
+            'application' => $draft ? MotorsportApplication::fromDraft($draft) : new MotorsportApplication,
+            'expiresAt' => $draft ? $otp->expiresAt($draft['id']) : null,
+            'cooldown' => $draft ? $otp->cooldownRemaining($draft['id']) : 0,
             'showPreview' => $this->previewCode !== null,
         ])->title('Verify your mobile · AAP Motorsports');
     }

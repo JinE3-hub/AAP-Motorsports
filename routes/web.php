@@ -20,10 +20,16 @@ Route::get('/events/{token}', EventApplication::class)
     ->where('token', '[A-Za-z0-9]{40}')
     ->name('events.apply');
 
-// Step 2: verify the mobile number with a one-time SMS code.
-Route::get('/applications/{application}/verify', VerifyMobile::class)
-    ->where('application', MotorsportApplication::REFERENCE_PATTERN)
-    ->name('applications.verify');
+// Step 2: verify the mobile number with a one-time SMS code; the application is saved only after this.
+Route::get('/events/{token}/verify', VerifyMobile::class)
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->name('events.verify');
+
+// Applications saved before the OTP step existed as a draft: start again from the event form.
+Route::get('/applications/{application}/verify', fn (MotorsportApplication $application) => $application->event?->qr_token
+    ? redirect()->route('events.apply', $application->event->qr_token)
+    : redirect()->route('home')
+)->where('application', MotorsportApplication::REFERENCE_PATTERN)->name('applications.verify');
 
 Route::get('/applications/{application}/submitted', function (MotorsportApplication $application, DayLicenseIssuer $licenses) {
     if (! $application->belongsToThisBrowser()) {
