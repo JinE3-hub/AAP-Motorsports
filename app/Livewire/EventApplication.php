@@ -70,8 +70,8 @@ class EventApplication extends Component
             'middle_name' => ['nullable', 'string', 'max:100'],
             'nickname' => ['required', 'string', 'max:100'],
             'address' => ['required', 'string', 'max:300'],
-            // Typed after a "+63" prefix (917 123 4567); 0917… and +63917… are accepted too.
-            'mobile_no' => ['required', 'regex:/^(\+?63|0)?9\d{9}$/'],
+            // Typed after a "+63" prefix (9171234567); 0917… and +63917… are accepted too.
+            'mobile_no' => ['required', MotorsportApplication::MOBILE_RULE],
             'email' => ['required', 'email:rfc', 'max:150'],
             'birthdate' => ['required', 'date', 'before_or_equal:'.$this->latestBirthdate()],
             'birthplace' => ['required', 'string', 'max:150'],
@@ -154,7 +154,7 @@ class EventApplication extends Component
             'middle_name' => Str::upper(trim((string) $data['middle_name'])) ?: null,
             'nickname' => Str::upper($data['nickname']),
             'address' => Str::upper(trim($data['address'])),
-            'mobile_no' => '0'.substr($data['mobile_no'], -10),
+            'mobile_no' => MotorsportApplication::formatMobile($data['mobile_no']),
             'email' => Str::lower(trim($data['email'])),
             'birthdate' => $data['birthdate'],
             'birthplace' => Str::upper(trim($data['birthplace'])),

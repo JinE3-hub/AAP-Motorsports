@@ -329,7 +329,7 @@ class EventApplicationTest extends TestCase
         $this->assertSame('MANILA', $application->birthplace);
         $this->assertSame('Round 3', $application->round);
         $this->assertNull($raw->race_date);
-        $this->assertSame('09171234567', $application->mobile_no);
+        $this->assertSame('+639171234567', $application->mobile_no);
         $this->assertSame('juan@example.com', $application->email);
         $this->assertSame('20000.00', (string) $application->prize_amount);
         $this->assertSame('event', $application->discipline_category);
@@ -417,7 +417,7 @@ class EventApplicationTest extends TestCase
         $this->assertFalse(MotorsportApplication::where('event_id', end($this->eventIds))->exists());
     }
 
-    public function test_a_mobile_number_typed_after_the_plus_63_prefix_is_saved_as_09(): void
+    public function test_a_mobile_number_typed_after_the_plus_63_prefix_is_saved_with_plus_63(): void
     {
         $disciplineId = $this->discipline('Drag Race', 400);
         $token = $this->event([], [$disciplineId]);
@@ -432,6 +432,21 @@ class EventApplicationTest extends TestCase
             ->call('submit')
             ->assertHasNoErrors();
 
-        $this->assertSame('09171234567', MotorsportApplication::where('event_id', end($this->eventIds))->firstOrFail()->mobile_no);
+        $this->assertSame('+639171234567', MotorsportApplication::where('event_id', end($this->eventIds))->firstOrFail()->mobile_no);
+    }
+
+    public function test_a_mobile_number_that_is_not_10_digits_after_plus_63_is_rejected(): void
+    {
+        $disciplineId = $this->discipline('Drag Race', 400);
+        $token = $this->event([], [$disciplineId]);
+
+        foreach (['9171234567890', '917123456', '8171234567', '+6391712345678'] as $mobile) {
+            $this->fill(Livewire::test(EventApplication::class, ['token' => $token]), $disciplineId)
+                ->set('mobile_no', $mobile)
+                ->call('submit')
+                ->assertHasErrors(['mobile_no' => 'regex']);
+        }
+
+        $this->assertFalse(MotorsportApplication::where('event_id', end($this->eventIds))->exists());
     }
 }

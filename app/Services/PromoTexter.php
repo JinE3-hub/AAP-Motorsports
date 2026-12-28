@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\MotorsportApplication;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -16,14 +17,14 @@ class PromoTexter
         return (bool) config('services.promotexter.enabled');
     }
 
-    /** @param string $mobile 09XXXXXXXXX, as applications store it */
+    /** @param string $mobile +639XXXXXXXXX (older applications: 09XXXXXXXXX) */
     public function sendOtp(string $mobile, string $code): bool
     {
         if (! $this->enabled()) {
             return true;
         }
 
-        $to = '+63'.substr(preg_replace('/\D/', '', $mobile), -10);
+        $to = MotorsportApplication::formatMobile($mobile);
 
         try {
             $response = Http::asForm()->timeout(30)->post(self::ENDPOINT, [
