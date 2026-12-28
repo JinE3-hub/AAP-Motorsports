@@ -107,16 +107,19 @@ class MotorsportApplication extends Model
 
     /**
      * The registration date + a series per event that runs on for its whole registration period:
-     * "2026/12/28 - 0001". Older 6-digit license numbers don't count toward the series.
+     * "20261228-0001". Numbers issued as "2026/12/28 - 0001" still count toward the series;
+     * older 6-digit license numbers don't.
      */
     private function nextLicenseNo(): string
     {
         $last = self::query()
             ->where('event_id', $this->event_id)
-            ->where('license_no', 'like', '____/__/__ - %')
-            ->max(DB::raw('CAST(SUBSTR(license_no, 14) AS UNSIGNED)'));
+            ->where(fn ($query) => $query
+                ->where('license_no', 'like', '________-____')
+                ->orWhere('license_no', 'like', '____/__/__ - ____'))
+            ->max(DB::raw('CAST(SUBSTR(license_no, -4) AS UNSIGNED)'));
 
-        return ($this->created_at ?? now())->format('Y/m/d').' - '.str_pad((string) ((int) $last + 1), 4, '0', STR_PAD_LEFT);
+        return ($this->created_at ?? now())->format('Ymd').'-'.str_pad((string) ((int) $last + 1), 4, '0', STR_PAD_LEFT);
     }
 
     /** Issues the Day License once; calling it again keeps the first number and link. */

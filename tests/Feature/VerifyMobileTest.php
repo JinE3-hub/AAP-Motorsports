@@ -120,7 +120,7 @@ class VerifyMobileTest extends TestCase
 
         $licensed = $application->fresh();
         $this->assertSame(MotorsportApplication::STATUS_LICENSED, $licensed->status);
-        $this->assertMatchesRegularExpression('#^\d{4}/\d{2}/\d{2} - 0001$#', $licensed->license_no);
+        $this->assertMatchesRegularExpression('/^\d{8}-0001$/', $licensed->license_no);
         $this->assertSame(40, strlen($licensed->license_token));
         $page->assertRedirect(route('licenses.show', $licensed->license_token));
         Mail::assertSent(DayLicenseIssued::class, fn (DayLicenseIssued $mail) => $mail->hasTo('juan@example.com')

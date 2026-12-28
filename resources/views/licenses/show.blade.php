@@ -48,7 +48,8 @@
                     :address="$application->address"
                     :photo-url="$photoUrl"
                     :expired="$state === 'expired'"
-                    :qr-svg="$qrSvg" />
+                    :qr-svg="$qrSvg"
+                    :license-no="$application->license_no" />
 
                 <p class="mt-3 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-slate-500">
                     <span class="rounded-full px-2.5 py-0.5 font-bold ring-1 {{ $stateTone }}">{{ $stateLabel }}</span>

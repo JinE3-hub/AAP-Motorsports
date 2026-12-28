@@ -18,6 +18,7 @@
     'fiaLogoUrl' => null,
     'expired' => false,
     'qrSvg' => null,
+    'licenseNo' => null,
 ])
 
 @php
@@ -51,9 +52,11 @@
         ['Date of Birth', $upper($birthdate), '', $halfWidth],
         ['Place of Birth', $upper($birthplace), '', $halfWidth],
         ['Address', $upper($address), 'col-span-2', $fullWidth],
-        ['Discipline', $upper($discipline), '', $halfWidth],
-        ['Valid For', $upper($validFor), '', $halfWidth],
     ])->map(fn ($row) => [$row[0], $row[1], $row[2], $fit($row[1], $row[3])]);
+    $eventRow = [
+        ['Discipline', $upper($discipline), 'text-[#111827]'],
+        ['Valid For', $upper($validFor), 'text-[#17398C]'],
+    ];
 @endphp
 
 @once
@@ -94,6 +97,13 @@
                 @endif
             </div>
 
+            @if (filled($licenseNo))
+                <div data-license-no class="absolute left-[5cqw] top-[47.3cqw] w-[24.9cqw] text-center leading-none">
+                    <p class="text-[1.5cqw] font-medium uppercase italic text-[#6B7280]">License No.</p>
+                    <p class="mt-[0.4cqw] whitespace-nowrap text-[1.9cqw] font-bold text-[#111827]">{{ $licenseNo }}</p>
+                </div>
+            @endif
+
             <div class="absolute left-[31.6cqw] right-[20cqw] top-[17.8cqw]">
                 <p class="text-[1.95cqw] font-medium uppercase italic leading-none text-[#111827]">Issued to</p>
                 <p class="mt-[0.5cqw] break-words {{ $holderSize }} font-bold uppercase leading-[1.05] text-[#111827]">{{ $holder }}</p>
@@ -106,12 +116,23 @@
                         </div>
                     @endforeach
                 </dl>
-            </div>
 
-            @if ($qrSvg)
-                <div data-gate-qr class="absolute right-[3.5cqw] top-[17.8cqw] w-[14cqw] bg-white p-[0.8cqw] shadow-sm [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
-                    role="img" aria-label="Gate check QR">{!! $qrSvg !!}</div>
-            @endif
+                <div class="mt-[1.1cqw] flex items-end gap-[1.6cqw] border-t-[0.12cqw] border-[#E5E7EB] pt-[0.6cqw]">
+                    <dl class="grid min-w-0 flex-1 grid-cols-2 gap-x-[1.6cqw]">
+                        @foreach ($eventRow as [$label, $value, $color])
+                            <div class="min-w-0">
+                                <dt class="text-[1.95cqw] font-medium uppercase italic leading-none text-[#6B7280]">{{ $label }}</dt>
+                                <dd class="mt-[0.4cqw] break-words {{ $fit($value, $halfWidth) }} font-bold uppercase leading-tight {{ $color }}">{{ $value }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+
+                    @if ($qrSvg)
+                        <div data-gate-qr class="w-[6.5cqw] shrink-0 rounded-[0.5cqw] border-[0.12cqw] border-[#E5E7EB] bg-white p-[0.35cqw] [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+                            role="img" aria-label="Gate check QR">{!! $qrSvg !!}</div>
+                    @endif
+                </div>
+            </div>
 
             <div class="absolute inset-x-0 bottom-0 h-[10.9cqw] overflow-hidden bg-[#17398C] text-white">
                 <div class="absolute left-[5cqw] top-1/2 -translate-y-1/2 leading-none">
