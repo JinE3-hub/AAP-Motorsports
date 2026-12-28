@@ -4,7 +4,6 @@ namespace App\Livewire;
 
 use App\Models\MotorsportApplication;
 use App\Models\MotorsportEvent;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -45,10 +44,6 @@ class EventApplication extends Component
 
     public $discipline_type_id = '';
 
-    public string $round = '';
-
-    public string $race_date = '';
-
     public bool $confirm_accuracy = false;
 
     public bool $accept_no_refund = false;
@@ -64,102 +59,10 @@ class EventApplication extends Component
         if ($offered->count() === 1) {
             $this->discipline_type_id = $offered->first();
         }
-
-        $openDays = $this->selectableRaceDates();
-        if (count($openDays) === 1) {
-            $this->race_date = $openDays[0];
-        }
-    }
-
-    /** Race days can't be in the past or before the event starts. */
-    public function firstRaceDay(): string
-    {
-        return max(today()->toDateString(), $this->event->starts_at->toDateString());
-    }
-
-    /** @return array<int, string> the window's days that can still be chosen, as Y-m-d */
-    public function selectableRaceDates(): array
-    {
-        $dates = [];
-        $first = $this->firstRaceDay();
-        $end = $this->event->ends_at->toDateString();
-
-        for ($day = Carbon::parse($first); $day->toDateString() <= $end; $day->addDay()) {
-            $dates[] = $day->toDateString();
-        }
-
-        return $dates;
-    }
-
-    /**
-     * The race-date picker, grouped by month so the year is always shown. Days that have passed are
-     * left out to keep the form short. Up to a week left is shown as day chips; longer as a month
-     * calendar (weeks start on Sunday) that begins at the current week.
-     *
-     * @return array{layout: 'chips'|'calendar', startMonth: int, months: array<int, array{label: string, cells: array<int, ?array{date: string, day: string, weekday: string, inWindow: bool, selectable: bool}>}>}
-     */
-    public function raceCalendar(): array
-    {
-        $from = Carbon::parse($this->firstRaceDay())->startOfDay();
-        $end = $this->event->ends_at->copy()->startOfDay();
-        $layout = $from->diffInDays($end) < 7 ? 'chips' : 'calendar';
-
-        $months = [];
-        for ($month = $from->copy()->startOfMonth(); $month->lte($end); $month->addMonth()) {
-            $firstDay = $month->copy();
-            if ($month->isSameMonth($from)) {
-                $firstDay = $layout === 'calendar' ? $from->copy()->startOfWeek(Carbon::SUNDAY)->max($month) : $from->copy();
-            }
-
-            $cells = $layout === 'calendar' ? array_fill(0, $firstDay->dayOfWeek, null) : [];
-
-            for ($day = $firstDay->copy(); $day->month === $month->month; $day->addDay()) {
-                $inWindow = $day->betweenIncluded($from, $end);
-                if ($layout === 'chips' && ! $inWindow) {
-                    continue;
-                }
-                if ($day->lt($from)) {
-                    $cells[] = null;
-
-                    continue;
-                }
-                $cells[] = [
-                    'date' => $day->toDateString(),
-                    'day' => $day->format('j'),
-                    'weekday' => $day->format('D'),
-                    'inWindow' => $inWindow,
-                    'selectable' => $inWindow,
-                ];
-            }
-
-            $months[] = ['label' => $month->format('F Y'), 'cells' => $cells];
-        }
-
-        return ['layout' => $layout, 'startMonth' => 0, 'months' => $months];
-    }
-
-    /** What's still pickable, e.g. "Dec 04 – Dec 05, 2026". */
-    public function remainingRaceWindow(): string
-    {
-        $from = Carbon::parse($this->firstRaceDay());
-        $end = $this->event->ends_at;
-
-        return $from->isSameDay($end) ? $end->format('M d, Y') : $from->format('M d').' – '.$end->format('M d, Y');
-    }
-
-    public function selectedRaceDateLabel(): ?string
-    {
-        return $this->race_date !== '' ? Carbon::parse($this->race_date)->format('l, F j, Y') : null;
     }
 
     protected function rules(): array
     {
-        $raceDate = [
-            'required', 'date',
-            'after_or_equal:'.$this->firstRaceDay(),
-            'before_or_equal:'.$this->event->ends_at->toDateString(),
-        ];
-
         return [
             'id_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'last_name' => ['required', 'string', 'max:100'],
@@ -176,8 +79,6 @@ class EventApplication extends Component
                 'required', 'integer',
                 Rule::in($this->event->offeredDisciplines()->pluck('motorsports_discipline_types.discipline_type_id')->all()),
             ],
-            'round' => ['required', 'string', 'max:50'],
-            'race_date' => $raceDate,
             'confirm_accuracy' => ['accepted'],
             'accept_no_refund' => ['accepted'],
         ];
@@ -186,14 +87,12 @@ class EventApplication extends Component
     protected function messages(): array
     {
         return [
-            'id_photo.required' => 'Please upload a photo of your ID.',
-            'id_photo.max' => 'The ID photo must be 5 MB or smaller.',
+            'id_photo.required' => 'Please upload a decent photo of yourself with a clear background.',
+            'id_photo.max' => 'The photo must be 5 MB or smaller.',
             'mobile_no.regex' => 'Enter a PH mobile number, e.g. 917 123 4567.',
             'birthdate.before_or_equal' => 'You must be at least '.self::MIN_AGE.' years old to apply.',
             'discipline_type_id.required' => 'Please choose a discipline.',
             'discipline_type_id.in' => 'That discipline is no longer available. Please choose another.',
-            'race_date.after_or_equal' => 'Choose a race date within the event window, from today onward.',
-            'race_date.before_or_equal' => 'Choose a race date within the event window, from today onward.',
             'confirm_accuracy.accepted' => 'Please confirm that your information is true, complete and accurate.',
             'accept_no_refund.accepted' => 'Please acknowledge the no-refund policy.',
         ];
@@ -202,11 +101,10 @@ class EventApplication extends Component
     protected function validationAttributes(): array
     {
         return [
-            'id_photo' => 'ID photo',
+            'id_photo' => 'official photo',
             'nickname' => 'race nickname / callsign',
             'mobile_no' => 'mobile number',
             'discipline_type_id' => 'discipline',
-            'race_date' => 'race date',
         ];
     }
 
@@ -248,7 +146,7 @@ class EventApplication extends Component
             'local'
         );
 
-        $application = MotorsportApplication::create([
+        $application = MotorsportApplication::createWithReferenceNo([
             'event_id' => $this->event->event_id,
             'id_photo_path' => $photoPath,
             'last_name' => Str::upper(trim($data['last_name'])),
@@ -264,8 +162,7 @@ class EventApplication extends Component
             'discipline_name' => $discipline->name,
             'discipline_category' => $discipline->category,
             'prize_amount' => $discipline->prize_amount,
-            'round' => Str::upper(trim($data['round'])),
-            'race_date' => $data['race_date'],
+            'round' => $this->event->roundLabel(),
             'submitted_ip' => request()->ip(),
             'declarations_accepted_at' => now(),
         ]);
@@ -285,8 +182,7 @@ class EventApplication extends Component
     {
         return view('livewire.event-application', [
             'disciplines' => $this->event->offeredDisciplines()->get(),
-            'raceCalendar' => $this->raceCalendar(),
-            'validity' => $this->event->validity(),
+            'registration' => $this->event->registrationState(),
         ])->title($this->event->title.' · AAP Motorsports');
     }
 }

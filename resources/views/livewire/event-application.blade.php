@@ -3,21 +3,13 @@
     $input = 'w-full h-12 px-3.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm placeholder:text-slate-400 focus:outline-none focus:border-navy focus:ring-4 focus:ring-navy/10 transition';
     $caps = 'uppercase placeholder:normal-case';
     $isOpen = $event->isOpen();
-    // Running, but no disciplines chosen in the CMS yet: shown as not open.
-    $state = $validity === 'ongoing' && ! $isOpen ? 'no-disciplines' : $validity;
-    $status = [
-        'ongoing' => ['Open for Applications', 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30', 'bg-emerald-400'],
-        'upcoming' => ['Not Open Yet', 'bg-amber-400/15 text-amber-200 ring-amber-300/30', 'bg-amber-300'],
-        'no-disciplines' => ['Not Open Yet', 'bg-amber-400/15 text-amber-200 ring-amber-300/30', 'bg-amber-300'],
-        'expired' => ['Event Has Ended', 'bg-white/10 text-slate-300 ring-white/15', 'bg-slate-400'],
-    ][$state];
-    $window = $event->starts_at->isSameDay($event->ends_at)
-        ? $event->starts_at->format('M d, Y')
-        : $event->starts_at->format('M d').' – '.$event->ends_at->format('M d, Y');
+    // In the registration window, but no disciplines chosen in the CMS yet: shown as not open.
+    $state = $registration === 'open' && ! $isOpen ? 'no-disciplines' : $registration;
+    $eventDate = $event->eventDateLabel();
     $picked = $disciplines->firstWhere('discipline_type_id', (int) $discipline_type_id);
     $total = $picked ? (float) $picked->prize_amount : 0;
     $checklist = [
-        ['Valid Photo ID', 'Clear photo of a government ID or driver\'s license.', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16h6"/>', 'Valid Photo ID', 'Gov\'t ID or license'],
+        ['Official Photo', 'Any decent photo with clear background.', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16h6"/>', 'Official Photo', 'Clear background'],
         ['Active PH Mobile (+63)', 'For your one-time SMS verification code (OTP).', '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>', 'PH Mobile (+63)', 'For 6-digit SMS OTP'],
         ['Online Payment', 'GCash, Maya, or Debit/Credit Card for the license fee.', '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>', 'Online Payment', 'GCash, Maya, Bank, Card'],
     ];
@@ -25,41 +17,29 @@
 
 <div>
     {{-- Hero --}}
-    <section class="hero-race text-white" style="{{ $event->heroStyle() }}">
+    <section class="hero-race text-white">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-8 lg:py-10">
             <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
                 <div class="min-w-0 max-w-2xl">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="inline-flex items-center gap-1.5 rounded-md bg-brand-yellow px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide text-navy">
                             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M4 21V4h2v.5C7.5 3.7 9 3.5 10.5 4s3 1.2 4.5 1c1.2-.1 2.4-.5 3.5-1.2L20 3v10l-1 .5c-1.3.7-2.7 1.1-4 1.2-1.6.1-3.1-.5-4.5-1-1.5-.5-3-.7-4.5.1V21H4Z"/></svg>
-                            Race Day Pass
+                            Day License
                         </span>
                         <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] text-white/90">Official Event Registration</span>
                     </div>
-                    <h1 class="mt-2 text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight tracking-tight">Day License Registration</h1>
-                    <p class="mt-1 text-sm font-semibold text-brand-yellow break-words">{{ $event->title }}</p>
+                    <h1 class="mt-2 text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight tracking-tight text-brand-yellow break-words">{{ $event->title }}</h1>
                     <p class="mt-1.5 text-sm text-slate-200">
-                        Register for your single-event race-day license. Complete your details, verify your mobile number, and pay online.
+                        Register for your Day License for this event. Complete your details, verify your mobile number, and pay online.
                     </p>
                 </div>
 
                 <div class="w-full md:w-auto md:shrink-0 rounded-xl border border-white/15 bg-navy/60 backdrop-blur-sm px-4 py-3
                             flex items-center justify-between gap-3 md:flex-col md:items-start md:justify-start md:gap-2">
-                    <div class="flex items-center gap-2 order-2 md:order-1">
-                        <span class="hidden md:inline text-[10px] font-bold uppercase tracking-widest text-white/70">Event Window</span>
-                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 {{ $status[1] }}">
-                            <span class="relative flex w-2 h-2">
-                                @if ($isOpen)
-                                    <span class="absolute inline-flex h-full w-full rounded-full {{ $status[2] }} opacity-75 animate-ping"></span>
-                                @endif
-                                <span class="relative inline-flex w-2 h-2 rounded-full {{ $status[2] }}"></span>
-                            </span>
-                            {{ $status[0] }}
-                        </span>
-                    </div>
-                    <span class="order-1 md:order-2 inline-flex items-center gap-2 text-sm sm:text-base font-bold">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-white/70">Event Date</span>
+                    <span class="inline-flex items-center gap-2 text-sm sm:text-base font-bold">
                         <svg class="w-4 h-4 text-brand-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                        {{ $window }}
+                        {{ $eventDate }}
                     </span>
                 </div>
             </div>
@@ -70,10 +50,10 @@
     <div class="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-6 lg:py-8">
         @if ($state === 'upcoming')
             @php
-                $opensAt = $event->starts_at->format('M d, Y').' • '.$event->starts_at->format('g:i A').' PHT';
+                $opensAt = 'Opens '.$event->registrationOpensLabel();
             @endphp
             <section x-data="{
-                        target: new Date(@js($event->starts_at->toIso8601String())).getTime(),
+                        target: new Date(@js($event->registrationOpensAt()->toIso8601String())).getTime(),
                         left: null,
                         get parts() {
                             const s = this.left ?? 0, pad = n => this.left === null ? '--' : String(n).padStart(2, '0');
@@ -142,7 +122,7 @@
                     </ul>
                 </div>
             </section>
-        @elseif ($state === 'expired')
+        @elseif ($state === 'closed')
             @php
                 $nextSteps = [
                     ['Already Registered?', 'Check SMS or email for your pass', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>'],
@@ -162,7 +142,7 @@
                         <span class="hidden sm:inline text-xs font-extrabold uppercase tracking-wider text-slate-300">Event Portal Notice</span>
                     </div>
                     <span class="relative hidden sm:inline font-mono text-xs font-bold uppercase tracking-wide text-brand-yellow">
-                        Closed • {{ $event->ends_at->format('M d, Y') }} • {{ $event->ends_at->format('g:i A') }}
+                        Closed • {{ $event->ends_at->format('M d, Y') }}
                     </span>
                 </div>
                 <div class="h-1 bg-brand-yellow"></div>
@@ -173,13 +153,13 @@
                     </div>
                     <h2 class="mt-4 text-2xl sm:text-3xl font-extrabold tracking-tight text-navy">Registration is Closed</h2>
                     <p class="mx-auto mt-2 max-w-md text-sm text-slate-600">
-                        Day License registration closed on
-                        <span class="font-bold text-navy">{{ $event->ends_at->format('F d, Y \a\t g:i A') }}</span>.
+                        Day License registration closed when the event ended on
+                        <span class="font-bold text-navy">{{ $event->ends_at->format('F d, Y') }}</span>.
                         Thank you for your interest — see you at the next race!
                     </p>
                     <p class="mt-4 inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 ring-1 ring-red-200">
                         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                        New applications are no longer accepted for this event window
+                        New applications are no longer accepted for this event
                     </p>
                 </div>
 
@@ -246,7 +226,7 @@
                             </div>
 
                             <div class="p-5 sm:p-6 space-y-5">
-                                <x-field label="Official Photo ID" name="id_photo" required>
+                                <x-field label="Official Photo" name="id_photo" required>
                                     <div @class([
                                         'rounded-xl border-2 border-dashed p-3 sm:p-4 transition',
                                         'border-red-300 bg-red-50/40' => $errors->has('id_photo'),
@@ -255,7 +235,7 @@
                                         <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                                             <div class="flex items-center gap-3 flex-1 min-w-0">
                                                 @if ($id_photo && ! $errors->has('id_photo'))
-                                                    <img src="{{ $id_photo->temporaryUrl() }}" alt="ID preview"
+                                                    <img src="{{ $id_photo->temporaryUrl() }}" alt="Photo preview"
                                                         class="h-14 w-20 shrink-0 rounded-lg object-cover ring-1 ring-slate-200">
                                                 @else
                                                     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
@@ -264,7 +244,7 @@
                                                 @endif
                                                 <div class="min-w-0">
                                                     <p class="text-sm font-bold text-navy">
-                                                        <span wire:loading.remove wire:target="id_photo">{{ $id_photo ? 'Change photo' : 'Upload Government ID or Driver\'s License' }}</span>
+                                                        <span wire:loading.remove wire:target="id_photo">{{ $id_photo ? 'Change photo' : 'Any decent photo with clear background' }}</span>
                                                         <span wire:loading wire:target="id_photo">Uploading…</span>
                                                     </p>
                                                     <p class="truncate text-[11px] sm:text-xs text-slate-500">
@@ -291,7 +271,7 @@
                                     </div>
                                     <p class="mt-2 flex items-center gap-1.5 text-xs text-emerald-700">
                                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
-                                        Your ID is stored securely and used only to verify your application.
+                                        Your photo is stored securely and used only for your license and to verify your application.
                                     </p>
                                 </x-field>
 
@@ -349,8 +329,8 @@
                             <div class="flex items-start gap-3 px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/60">
                                 <span class="w-8 h-8 shrink-0 rounded-lg bg-navy text-white text-sm font-extrabold flex items-center justify-center">2</span>
                                 <div class="min-w-0 flex-1">
-                                    <h2 class="font-bold text-navy leading-tight sm:text-lg">Race Details &amp; Category</h2>
-                                    <p class="text-xs text-slate-500">Choose your motorsport discipline and race date.</p>
+                                    <h2 class="font-bold text-navy leading-tight sm:text-lg">Race Details</h2>
+                                    <p class="text-xs text-slate-500">Choose your motorsport discipline.</p>
                                 </div>
                                 <span class="shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">Active Schedule</span>
                             </div>
@@ -380,9 +360,9 @@
                                                 <span class="flex-1 min-w-0">
                                                     <span class="flex flex-wrap items-center gap-2">
                                                         <span class="font-bold text-navy">{{ $discipline->name }}</span>
-                                                        <span class="rounded bg-navy px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Race Day</span>
+                                                        <span class="rounded bg-navy px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Day License</span>
                                                     </span>
-                                                    <span class="block text-xs text-slate-500">Single-event race-day license for {{ $event->title }}</span>
+                                                    <span class="block text-xs text-slate-500">Day License for {{ $event->title }}</span>
                                                 </span>
                                                 <span class="shrink-0 text-right">
                                                     <span class="block text-base sm:text-lg font-extrabold text-navy tabular-nums">₱{{ number_format((float) $discipline->prize_amount, 2) }}</span>
@@ -393,161 +373,20 @@
                                     </div>
                                 </x-field>
 
-                                @php
-                                    $pickableDays = collect($raceCalendar['months'])->pluck('cells')->flatten(1)->filter(fn ($day) => $day && $day['selectable'])->count();
-                                    $today = today()->toDateString();
-                                    $chosenLabel = $this->selectedRaceDateLabel();
-                                @endphp
-                                {{-- Round and date in one card: round and the open range on top, the picker below, both summed up in the footer --}}
-                                <div class="min-w-0">
-                                    <p class="flex items-baseline gap-1 text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">
-                                        Race Schedule <span class="text-red-500">*</span>
-                                    </p>
-                                    <div class="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                                        <div class="grid gap-4 border-b border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-slate-200">
-                                            <div class="sm:pr-4">
-                                                <label for="round" class="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                                                    Event Round <span class="text-red-500">*</span>
-                                                </label>
-                                                <input id="round" type="text" wire:model.blur="round" placeholder="e.g. Round 3" autocapitalize="characters"
-                                                    @class([$input, $caps, '!border-red-300' => $errors->has('round')])>
-                                            </div>
-                                            <div class="flex items-center justify-between gap-3 sm:pl-4">
-                                                <div class="flex min-w-0 items-center gap-2.5">
-                                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy text-brand-yellow">
-                                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                                    </span>
-                                                    <span class="min-w-0 leading-tight">
-                                                        <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-500">Available</span>
-                                                        <span class="block truncate text-sm font-extrabold text-navy">{{ $this->remainingRaceWindow() }}</span>
-                                                        <span class="mt-1 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-                                                            {{ $pickableDays }} {{ Str::plural('day', $pickableDays) }} open
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                            </div>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    @foreach (['Round' => $event->roundLabel() ?? '—', 'Event Date' => $eventDate] as $label => $value)
+                                        <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy text-brand-yellow">
+                                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="min-w-0 leading-tight">
+                                                <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-500">{{ $label }}</span>
+                                                <span class="block truncate text-sm sm:text-base font-extrabold text-navy">{{ $value }}</span>
+                                            </span>
                                         </div>
-
-                                        <div class="p-3 sm:p-4">
-                                            <div class="mx-auto max-w-md">
-                                            @if ($raceCalendar['layout'] === 'chips')
-                                                {{-- Up to a week left: day chips from today on, grouped under their month and year --}}
-                                                <div class="space-y-3" role="radiogroup" aria-label="Race date">
-                                                    @foreach ($raceCalendar['months'] as $month)
-                                                        <div wire:key="race-month-{{ $month['label'] }}">
-                                                            <div class="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-navy">{{ $month['label'] }}</div>
-                                                            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                                                @foreach ($month['cells'] as $day)
-                                                                    @php $chosen = $race_date === $day['date']; @endphp
-                                                                    <label wire:key="race-day-{{ $day['date'] }}"
-                                                                        @class([
-                                                                            'relative flex flex-col items-center justify-center rounded-xl px-2 py-2.5 text-center cursor-pointer transition',
-                                                                            'bg-navy text-white ring-2 ring-brand-yellow shadow-md' => $chosen,
-                                                                            'bg-white text-navy ring-1 ring-slate-200 hover:bg-brand-yellow/20 hover:ring-brand-yellow' => ! $chosen,
-                                                                        ])>
-                                                                        <input type="radio" wire:model.live="race_date" value="{{ $day['date'] }}" class="sr-only">
-                                                                        <span @class(['text-[10px] font-bold uppercase tracking-widest', 'text-brand-yellow' => $chosen, 'text-slate-400' => ! $chosen])>{{ $day['weekday'] }}</span>
-                                                                        <span class="text-xl font-extrabold leading-tight">{{ $day['day'] }}</span>
-                                                                        @if ($day['date'] === $today)
-                                                                            <span class="text-[9px] font-bold uppercase tracking-wider {{ $chosen ? 'text-white/80' : 'text-amber-600' }}">Today</span>
-                                                                        @endif
-                                                                    </label>
-                                                                @endforeach
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-                                                </div>
-                                            @else
-                                                {{-- Longer windows: a month calendar; switching months stays in the browser --}}
-                                                @php $lastMonth = count($raceCalendar['months']) - 1; @endphp
-                                                <div x-data="{ month: {{ $raceCalendar['startMonth'] }}, last: {{ $lastMonth }} }">
-                                                    @foreach ($raceCalendar['months'] as $index => $month)
-                                                        <div x-show="month === {{ $index }}" @if ($index !== $raceCalendar['startMonth']) x-cloak @endif
-                                                            wire:key="race-cal-{{ $month['label'] }}">
-                                                            <div class="mb-3 flex items-center justify-between gap-2">
-                                                                <button type="button" @click="month = Math.max(0, month - 1)" :disabled="month === 0"
-                                                                    class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-navy hover:border-navy hover:bg-slate-50 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-transparent"
-                                                                    aria-label="Previous month">
-                                                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                                                                </button>
-                                                                <div class="flex items-center gap-2">
-                                                                    <span class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-navy">{{ $month['label'] }}</span>
-                                                                    <button type="button" x-show="month !== 0" x-cloak @click="month = 0"
-                                                                        class="rounded-md bg-brand-yellow/30 px-2 py-0.5 text-[11px] font-bold text-navy hover:bg-brand-yellow/50">Today</button>
-                                                                </div>
-                                                                <button type="button" @click="month = Math.min(last, month + 1)" :disabled="month === last"
-                                                                    class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-navy hover:border-navy hover:bg-slate-50 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-transparent"
-                                                                    aria-label="Next month">
-                                                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                                                                </button>
-                                                            </div>
-                                                            <div class="grid grid-cols-7 gap-1 sm:gap-1.5 text-center">
-                                                                @foreach (['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as $weekday)
-                                                                    <span @class(['pb-1 text-[11px] font-bold uppercase', 'text-red-400' => in_array($weekday, ['Su', 'Sa'], true), 'text-slate-400' => ! in_array($weekday, ['Su', 'Sa'], true)])>{{ $weekday }}</span>
-                                                                @endforeach
-                                                                @foreach ($month['cells'] as $day)
-                                                                    @if ($day === null)
-                                                                        <span></span>
-                                                                    @elseif ($day['selectable'])
-                                                                        @php $chosen = $race_date === $day['date']; @endphp
-                                                                        <button type="button" wire:click="$set('race_date', '{{ $day['date'] }}')"
-                                                                            wire:key="race-cal-day-{{ $day['date'] }}"
-                                                                            aria-pressed="{{ $chosen ? 'true' : 'false' }}"
-                                                                            @if ($day['date'] === $today) aria-label="Today, {{ $day['day'] }}" @endif
-                                                                            @class([
-                                                                                'relative flex aspect-square items-center justify-center rounded-lg text-sm sm:text-base font-bold transition',
-                                                                                'bg-navy text-white ring-2 ring-brand-yellow shadow-md scale-105 z-10' => $chosen,
-                                                                                'bg-white text-navy ring-1 ring-slate-200 hover:bg-brand-yellow/25 hover:ring-brand-yellow' => ! $chosen,
-                                                                            ])>
-                                                                            {{ $day['day'] }}
-                                                                            @if ($day['date'] === $today)
-                                                                                <span class="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full {{ $chosen ? 'bg-brand-yellow' : 'bg-amber-500' }}"></span>
-                                                                            @endif
-                                                                        </button>
-                                                                    @else
-                                                                        <span class="flex aspect-square items-center justify-center rounded-lg text-sm text-slate-300">{{ $day['day'] }}</span>
-                                                                    @endif
-                                                                @endforeach
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-                                                    <div class="mt-3 flex items-center gap-4 text-[11px] text-slate-500">
-                                                        <span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> Today</span>
-                                                        <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-navy ring-2 ring-brand-yellow"></span> Your race day</span>
-                                                    </div>
-                                                </div>
-                                            @endif
-                                            </div>
-                                        </div>
-
-                                        {{-- The chosen round and day --}}
-                                        @if ($chosenLabel)
-                                            <div class="flex items-center gap-3 bg-navy px-4 py-3 text-white">
-                                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-yellow text-navy">
-                                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                                </span>
-                                                <span class="sr-only">Selected: {{ $chosenLabel }}</span>
-                                                <span class="min-w-0 leading-tight" aria-hidden="true">
-                                                    <span class="block text-[10px] font-bold uppercase tracking-widest text-brand-yellow">Your race day</span>
-                                                    <span class="block truncate text-sm sm:text-base font-extrabold">{{ trim($round) !== '' ? trim($round).' · ' : '' }}{{ $chosenLabel }}</span>
-                                                </span>
-                                            </div>
-                                        @else
-                                            <div class="flex items-center gap-2 border-t border-amber-100 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
-                                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-                                                Tap a day above to choose your race date.
-                                            </div>
-                                        @endif
-                                    </div>
-                                    @foreach (['round', 'race_date'] as $field)
-                                        @error($field)
-                                            <p class="mt-1.5 flex items-start gap-1 text-xs text-red-600">
-                                                <svg class="w-3.5 h-3.5 mt-px shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.01"/></svg>
-                                                <span>{{ $message }}</span>
-                                            </p>
-                                        @enderror
                                     @endforeach
                                 </div>
+                                <p class="-mt-2 text-xs text-slate-500">Your Day License is valid for every day of this event.</p>
                             </div>
                         </section>
 
@@ -627,7 +466,7 @@
                         <div class="mt-3 flex items-start justify-between gap-3 text-sm">
                             <span class="min-w-0">
                                 <span class="block font-medium text-slate-800">{{ $picked?->name ?? 'Choose a discipline' }}</span>
-                                <span class="block text-xs text-slate-400">Race-day license</span>
+                                <span class="block text-xs text-slate-400">Day License</span>
                             </span>
                             <span class="shrink-0 font-semibold tabular-nums text-slate-800">{{ $picked ? '₱'.number_format($total, 2) : '—' }}</span>
                         </div>

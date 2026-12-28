@@ -5,7 +5,7 @@
 
 <div>
     {{-- Hero --}}
-    <section class="hero-race text-white" style="{{ $event->heroStyle() }}">
+    <section class="hero-race text-white">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 pt-7 pb-6 lg:pt-10 lg:pb-10">
             <div class="flex items-center gap-2 text-brand-yellow text-[11px] font-bold tracking-[0.25em] uppercase">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M4 21V4h2v.5C7.5 3.7 9 3.5 10.5 4s3 1.2 4.5 1c1.2-.1 2.4-.5 3.5-1.2L20 3v10l-1 .5c-1.3.7-2.7 1.1-4 1.2-1.6.1-3.1-.5-4.5-1-1.5-.5-3-.7-4.5.1V21H4Z"/></svg>
@@ -187,7 +187,7 @@
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Your application</h3>
                         <dl class="mt-3 space-y-2">
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">Discipline</dt><dd class="text-right font-semibold text-slate-800">{{ $application->discipline_name }}</dd></div>
-                            <div class="flex justify-between gap-3"><dt class="text-slate-500">Race date</dt><dd class="text-right font-semibold text-slate-800">{{ $application->race_date->format('M j, Y') }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-slate-500">Event date</dt><dd class="text-right font-semibold text-slate-800">{{ $event->eventDateLabel() }}</dd></div>
                             <div class="flex justify-between gap-3 border-t border-slate-100 pt-2"><dt class="text-slate-500">License fee</dt><dd class="text-right font-extrabold text-navy">₱{{ number_format((float) $application->prize_amount, 2) }}</dd></div>
                         </dl>
                     </div>

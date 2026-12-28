@@ -9,7 +9,7 @@
     'middleName' => null,
     'nickname' => null,
     'discipline',
-    'raceDate',
+    'validFor',
     'birthdate' => null,
     'birthplace' => null,
     'address' => null,
@@ -17,6 +17,7 @@
     'logoUrl' => null,
     'fiaLogoUrl' => null,
     'expired' => false,
+    'qrSvg' => null,
 ])
 
 @php
@@ -51,7 +52,7 @@
         ['Place of Birth', $upper($birthplace), '', $halfWidth],
         ['Address', $upper($address), 'col-span-2', $fullWidth],
         ['Discipline', $upper($discipline), '', $halfWidth],
-        ['Valid Until', $upper($raceDate), '', $halfWidth],
+        ['Valid For', $upper($validFor), '', $halfWidth],
     ])->map(fn ($row) => [$row[0], $row[1], $row[2], $fit($row[1], $row[3])]);
 @endphp
 
@@ -106,6 +107,11 @@
                     @endforeach
                 </dl>
             </div>
+
+            @if ($qrSvg)
+                <div data-gate-qr class="absolute right-[3.5cqw] top-[17.8cqw] w-[14cqw] bg-white p-[0.8cqw] shadow-sm [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+                    role="img" aria-label="Gate check QR">{!! $qrSvg !!}</div>
+            @endif
 
             <div class="absolute inset-x-0 bottom-0 h-[10.9cqw] overflow-hidden bg-[#17398C] text-white">
                 <div class="absolute left-[5cqw] top-1/2 -translate-y-1/2 leading-none">

@@ -5,30 +5,30 @@
     $checkIcon = '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>';
 
     $features = [
-        ['One-Day License', 'Valid for the event\'s race day only.', '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"/>'],
+        ['Day License per Round', 'Valid for every day of the event round you register for.', '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"/>'],
         ['Issued Online', 'Your license is emailed to you once your application is complete.', '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>'],
         ['Checked at the Gate', 'Marshals scan your license QR at the gate before you race.', $checkIcon],
     ];
 
     $checklist = array_filter([
-        'Valid government ID or driver\'s license (clear photo)',
+        'Any decent photo of yourself with a clear background',
         'Active PH mobile number for SMS verification',
         'Email address where we\'ll send your license',
-        'Your discipline and race round',
+        'Your discipline',
         $paying ? 'GCash, Maya or card for the license fee' : null,
     ]);
 
     $steps = array_values(array_filter([
         ['Open Your Event', 'Scan the event QR or open the link from your organizer.', $qrIcon, false],
-        ['Fill In & Verify', 'Enter your details, upload your ID photo, and confirm your mobile with an SMS code.', '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', false],
+        ['Fill In & Verify', 'Enter your details, upload your photo, and confirm your mobile with an SMS code.', '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', false],
         $paying ? ['Pay the Fee', 'Pay securely by GCash, Maya or card.', '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>', false] : null,
-        ['Get Your Day License', 'We email your license link. Show its gate QR to the marshal on race day.', $checkIcon, true],
+        ['Get Your Day License', 'We email your license link. Show its gate QR to the marshal.', $checkIcon, true],
     ]));
 @endphp
 
 <x-layouts.app>
     {{-- Hero --}}
-    <section class="hero-race text-white" style="{{ $heroStyle }}">
+    <section class="hero-race text-white">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-14">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-brand-yellow/60 bg-brand-yellow/10 px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-brand-yellow">
                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/></svg>

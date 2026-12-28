@@ -26,7 +26,7 @@ class IdPhotoTest extends TestCase
         if (! config('central.crypto.shared.key') || ! config('central.crypto.shared.iv')) {
             $this->markTestSkipped('Requires CENTRAL_ENCRYPTION_KEY / CENTRAL_ENCRYPTION_IV.');
         }
-        if (! Schema::hasTable('motorsports_applications')) {
+        if (! Schema::hasColumn('motorsports_events', 'registration_opens_at')) {
             $this->markTestSkipped('Run the motorsports Central migrations from Mobility X first.');
         }
 
@@ -60,7 +60,7 @@ class IdPhotoTest extends TestCase
             'last_name' => 'Reyes', 'first_name' => 'Maria', 'address' => 'Makati', 'mobile_no' => '09171234567',
             'email' => 'maria@example.com', 'birthdate' => '1996-02-10', 'birthplace' => 'Manila',
             'discipline_type_id' => 1, 'discipline_name' => 'Slalom', 'discipline_category' => 'event',
-            'prize_amount' => 500, 'round' => 'Round 2', 'race_date' => now()->toDateString(),
+            'prize_amount' => 500, 'round' => 'Round 2',
         ]);
     }
 
@@ -80,6 +80,14 @@ class IdPhotoTest extends TestCase
         $this->get($this->signedUrl($application, $expires, $mobilityXSignature))
             ->assertOk()
             ->assertHeader('Content-Type', 'image/jpeg');
+    }
+
+    public function test_an_older_style_reference_no_still_opens_its_photo(): void
+    {
+        $application = $this->application();
+        $application->forceFill(['reference_no' => 'MS-261220-'.Str::upper(Str::random(6))])->save();
+
+        $this->get($this->signedUrl($application, now()->addMinutes(30)->timestamp))->assertOk();
     }
 
     public function test_expired_or_tampered_links_are_refused(): void

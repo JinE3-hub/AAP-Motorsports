@@ -1,19 +1,20 @@
 @php
     $clock = 'M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z';
+    $validFor = e(implode(' · ', array_filter([$application->round, $event?->eventDateLabel()])));
     [$headline, $pill, $detail, $strip, $iconTone, $text, $pillTone, $icon] = [
-        'valid' => ['Valid today', 'Admit', 'Valid for today\'s race, '.$application->race_date->format('D, M d, Y').'.',
+        'valid' => ['Valid', 'Admit', 'Valid for <strong>'.$validFor.'</strong>, every day of the event.',
             'bg-emerald-50 border-emerald-200', 'bg-emerald-600', 'text-emerald-900', 'border-emerald-300 text-emerald-800', 'M20 6 9 17l-5-5'],
-        'upcoming' => ['Not valid today', 'Hold entry', 'This Day License is valid only on <strong>'.e($application->race_date->format('l, M d, Y')).'</strong>.',
+        'upcoming' => ['Not Yet Valid', 'Hold entry', 'This Day License is valid only for <strong>'.$validFor.'</strong>. The event has not started yet.',
             'bg-amber-50 border-amber-200', 'bg-amber-500', 'text-amber-900', 'border-amber-300 text-amber-800', $clock],
-        'expired' => ['Expired', 'Do not admit', 'This license was only for <strong>'.e($application->race_date->format('l, M d, Y')).'</strong>. That race day has passed.',
+        'expired' => ['Expired', 'Do not admit', 'This Day License was only for <strong>'.$validFor.'</strong>. That event has ended.',
             'bg-red-50 border-red-200', 'bg-red-600', 'text-red-900', 'border-red-300 text-red-800', $clock],
-        'invalid' => ['Invalid license', 'Do not admit', 'This license was cancelled or its event was removed. Refer the driver to the AAP officials.',
+        'invalid' => ['Invalid / Not Found', 'Do not admit', 'This license was cancelled or its event was removed. Refer the driver to the AAP officials.',
             'bg-red-50 border-red-200', 'bg-red-600', 'text-red-900', 'border-red-300 text-red-800', 'M18 6 6 18M6 6l12 12'],
     ][$state];
 @endphp
 
 <x-layouts.app :title="'License check · '.$application->license_no">
-    <section class="hero-race text-white border-b-4 border-brand-yellow" style="{{ $event?->heroStyle() }}">
+    <section class="hero-race text-white border-b-4 border-brand-yellow">
         <div class="mx-auto max-w-3xl px-4 pt-6 pb-20 sm:pt-8 sm:pb-24 flex flex-wrap items-end justify-between gap-4">
             <div>
                 <div class="text-[11px] font-bold uppercase tracking-[0.2em] text-white/70">QR Credential Scan</div>
@@ -46,7 +47,7 @@
             </div>
 
             <div class="flex items-center gap-4 p-4 sm:p-6">
-                <img src="{{ route('licenses.photo', $application->license_token) }}" alt="ID photo of {{ $application->fullName() }}"
+                <img src="{{ route('licenses.photo', $application->license_token) }}" alt="Photo of {{ $application->fullName() }}"
                     class="h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-2xl object-cover bg-slate-100 ring-1 ring-slate-200">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-start justify-between gap-2">
@@ -64,8 +65,8 @@
                 @foreach ([
                     'Event' => $event?->title ?? '—',
                     'Discipline' => $application->discipline_name,
-                    'Round' => $application->round,
-                    'Race date' => $application->race_date->format('D, M d, Y'),
+                    'Round' => $application->round ?? '—',
+                    'Event date' => $event?->eventDateLabel() ?? '—',
                 ] as $label => $value)
                     <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
                         <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ $label }}</dt>

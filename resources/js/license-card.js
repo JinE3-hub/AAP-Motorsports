@@ -1,7 +1,5 @@
-import QRCode from 'qrcode';
 import { toCanvas } from 'html-to-image';
 
-const NAVY = '#002F6C';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Flip and tilt ---------- */
@@ -34,12 +32,11 @@ function setUpFlip(card, flipButton) {
     }
 }
 
-/* ---------- Saved image: front, back, then the gate QR ---------- */
+/* ---------- Saved image: front (with the gate QR), then back ---------- */
 
 const EXPORT_WIDTH = 960;
 const EXPORT_HEIGHT = Math.round(EXPORT_WIDTH * 54 / 85.6);
 const GAP = 80;
-const QR_SIZE = 480;
 const BLANK_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 /**
@@ -74,32 +71,20 @@ async function captureFace(face) {
     }
 }
 
-/** The gate QR goes into the saved image too, so a racer offline at the track can still be scanned. */
-async function renderCard(card, verifyUrl, licenseNo) {
+/** The gate QR is on the front, so a racer offline at the track can still be scanned from the saved image. */
+async function renderCard(card) {
     const [front, back] = await Promise.all(
         ['front', 'back'].map((side) => captureFace(card.querySelector(`[data-card-face="${side}"]`))),
     );
-    const qr = document.createElement('canvas');
-    await QRCode.toCanvas(qr, verifyUrl, { width: QR_SIZE, margin: 1, color: { dark: NAVY, light: '#ffffff' } });
 
-    const qrBlockHeight = QR_SIZE + 150;
     const canvas = document.createElement('canvas');
     canvas.width = front.width + GAP * 2;
-    canvas.height = front.height + back.height + qrBlockHeight + GAP * 4;
+    canvas.height = front.height + back.height + GAP * 3;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#eef2f7';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(front, GAP, GAP);
     ctx.drawImage(back, GAP, front.height + GAP * 2);
-
-    const blockTop = front.height + back.height + GAP * 3;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(GAP, blockTop, front.width, qrBlockHeight);
-    ctx.drawImage(qr, (canvas.width - QR_SIZE) / 2, blockTop + 40);
-    ctx.fillStyle = NAVY;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 44px Poppins, system-ui, sans-serif';
-    ctx.fillText(`GATE CHECK · ${licenseNo}`, canvas.width / 2, blockTop + QR_SIZE + 105);
 
     return canvas;
 }
@@ -118,14 +103,6 @@ function flash(element, text) {
 function init(root) {
     const data = root.dataset;
 
-    const qr = root.querySelector('[data-qr]');
-    if (qr) {
-        QRCode.toCanvas(qr, data.verifyUrl, { width: 360, margin: 0, color: { dark: NAVY, light: '#ffffff' } }, () => {
-            qr.style.width = '100%';
-            qr.style.height = '100%';
-        });
-    }
-
     const card = root.querySelector('[data-flip-card]');
     if (card) {
         setUpFlip(card, root.querySelector('[data-flip]'));
@@ -135,9 +112,9 @@ function init(root) {
     save?.addEventListener('click', async () => {
         save.disabled = true;
         try {
-            const canvas = await renderCard(card, data.verifyUrl, data.licenseNo);
+            const canvas = await renderCard(card);
             const link = document.createElement('a');
-            link.download = `DayLicense-${data.licenseNo}.png`;
+            link.download = `DayLicense-${data.licenseNo.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
             flash(root.querySelector('[data-save-label]'), 'Saved');

@@ -7,6 +7,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class MotorsportApplication extends Model
@@ -16,6 +18,11 @@ class MotorsportApplication extends Model
     public const STATUS_OTP_VERIFIED = 'otp_verified';
 
     public const STATUS_LICENSED = 'licensed';
+
+    /** Route pattern for both MS261228000001 and the older MS-261220-ABCDEF. */
+    public const REFERENCE_PATTERN = 'MS(?:-\d{6}-[A-Z0-9]{6}|\d{12})';
+
+    private const REFERENCE_ATTEMPTS = 5;
 
     protected $table = 'motorsports_applications';
 
@@ -38,7 +45,6 @@ class MotorsportApplication extends Model
         'discipline_category',
         'prize_amount',
         'round',
-        'race_date',
         'status',
         'license_no',
         'license_token',
@@ -58,7 +64,6 @@ class MotorsportApplication extends Model
         'birthdate' => CentralEncrypted::class,
         'birthplace' => CentralEncrypted::class,
         'prize_amount' => 'decimal:2',
-        'race_date' => 'date',
         'license_issued_at' => 'datetime',
         'declarations_accepted_at' => 'datetime',
     ];
@@ -66,27 +71,52 @@ class MotorsportApplication extends Model
     protected static function booted(): void
     {
         static::creating(function (self $application) {
-            $application->reference_no ??= self::newReferenceNo();
+            $application->reference_no ??= self::nextReferenceNo();
             $application->status ??= self::STATUS_PENDING_OTP;
         });
     }
 
-    public static function newReferenceNo(): string
+    /** Two applicants filing at once can draw the same next reference no.; the one that loses takes the next. */
+    public static function createWithReferenceNo(array $attributes): self
     {
-        do {
-            $reference = 'MS-'.now()->format('ymd').'-'.Str::upper(Str::random(6));
-        } while (self::where('reference_no', $reference)->exists());
-
-        return $reference;
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return self::create($attributes);
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= self::REFERENCE_ATTEMPTS) {
+                    throw $e;
+                }
+            }
+        }
     }
 
-    public static function newLicenseNo(): string
+    /**
+     * MS + the filing date (YYMMDD) + a series that runs on across days: MS261228000001, MS261229000002.
+     * Older MS-YYMMDD-XXXXXX references don't count toward the series.
+     */
+    public static function nextReferenceNo(): string
     {
-        do {
-            $licenseNo = (string) random_int(100000, 999999);
-        } while (self::where('license_no', $licenseNo)->exists());
+        $last = self::query()
+            ->where('reference_no', 'like', 'MS%')
+            ->where('reference_no', 'not like', 'MS-%')
+            ->whereRaw('LENGTH(reference_no) = 14')
+            ->max(DB::raw('CAST(SUBSTR(reference_no, 9) AS UNSIGNED)'));
 
-        return $licenseNo;
+        return 'MS'.now()->format('ymd').str_pad((string) ((int) $last + 1), 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * The registration date + a series per event that runs on for its whole registration period:
+     * "2026/12/28 - 0001". Older 6-digit license numbers don't count toward the series.
+     */
+    private function nextLicenseNo(): string
+    {
+        $last = self::query()
+            ->where('event_id', $this->event_id)
+            ->where('license_no', 'like', '____/__/__ - %')
+            ->max(DB::raw('CAST(SUBSTR(license_no, 14) AS UNSIGNED)'));
+
+        return ($this->created_at ?? now())->format('Y/m/d').' - '.str_pad((string) ((int) $last + 1), 4, '0', STR_PAD_LEFT);
     }
 
     /** Issues the Day License once; calling it again keeps the first number and link. */
@@ -96,12 +126,23 @@ class MotorsportApplication extends Model
             return;
         }
 
-        $this->update([
-            'license_no' => self::newLicenseNo(),
-            'license_token' => Str::random(40),
-            'license_issued_at' => now(),
-            'status' => self::STATUS_LICENSED,
-        ]);
+        DB::transaction(function () {
+            // Locking the event makes licenses for it take their numbers one at a time.
+            MotorsportEvent::withTrashed()->whereKey($this->event_id)->lockForUpdate()->first();
+
+            if (self::whereKey($this->getKey())->whereNotNull('license_token')->exists()) {
+                $this->refresh();
+
+                return;
+            }
+
+            $this->update([
+                'license_no' => $this->nextLicenseNo(),
+                'license_token' => Str::random(40),
+                'license_issued_at' => now(),
+                'status' => self::STATUS_LICENSED,
+            ]);
+        });
     }
 
     public function isLicensed(): bool
@@ -115,8 +156,9 @@ class MotorsportApplication extends Model
     }
 
     /**
-     * What a marshal's scan should say: valid on the race date only, upcoming before it,
-     * expired after it, invalid when not licensed or the event was deleted.
+     * What a marshal's scan should say: a Day License covers the event's round, so it is valid from
+     * its first to its last day, upcoming before, expired after, and invalid when not licensed or
+     * the event was deleted.
      */
     public function licenseState(?CarbonInterface $on = null): string
     {
@@ -125,12 +167,11 @@ class MotorsportApplication extends Model
         }
 
         $today = ($on ?? now())->toDateString();
-        $raceDay = $this->race_date->toDateString();
 
         return match (true) {
-            $today === $raceDay => 'valid',
-            $today < $raceDay => 'upcoming',
-            default => 'expired',
+            $today < $this->event->starts_at->toDateString() => 'upcoming',
+            $today > $this->event->ends_at->toDateString() => 'expired',
+            default => 'valid',
         };
     }
 

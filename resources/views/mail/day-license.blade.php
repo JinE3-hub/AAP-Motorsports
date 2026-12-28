@@ -2,11 +2,12 @@
     $font = "'Plus Jakarta Sans',Arial,Helvetica,sans-serif";
     $mono = "'Space Mono','Courier New',monospace";
     $navy = '#071D4A';
+    $eventDate = $application->event?->eventDateLabel() ?? '—';
     $details = [
         ['Driver Name', $application->fullName(), $application->fullName()],
         ['Discipline', $application->discipline_name, $application->discipline_name],
-        ['Round', $application->round, $application->round],
-        ['Race Date', $application->race_date->format('l, M d, Y'), $application->race_date->format('D, M d, Y')],
+        ['Round', $application->round ?? '—', $application->round ?? '—'],
+        ['Valid For', $eventDate, $eventDate],
     ];
     $label = "font-size:10px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#64748b;";
     $cell = 'padding:14px;vertical-align:top;';
@@ -117,7 +118,7 @@
                                         <div style="width:30px;height:30px;line-height:30px;border-radius:8px;background:{{ $navy }};color:#FFD200;font-size:16px;text-align:center;">&#9638;</div>
                                     </td>
                                     <td style="padding:14px;font-size:13px;line-height:1.6;color:#475569;">
-                                        Please keep your Day License and its gate QR ready on race day for verification.
+                                        Your Day License is valid for every day of the event. Keep it and its gate QR ready at the gate for verification.
                                         You can also <strong style="color:{{ $navy }};">save it as an image</strong> from the license page in case the venue has weak signal.
                                     </td>
                                 </tr>

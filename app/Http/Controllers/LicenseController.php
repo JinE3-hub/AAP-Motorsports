@@ -3,6 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\MotorsportApplication;
+use BaconQrCode\Renderer\Color\Rgb;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\Fill;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,7 +24,7 @@ class LicenseController extends Controller
             'application' => $application,
             'event' => $application->event,
             'state' => $application->licenseState(),
-            'verifyUrl' => route('licenses.verify', $token),
+            'qrSvg' => $this->qrSvg(route('licenses.verify', $token)),
         ]);
     }
 
@@ -45,5 +51,14 @@ class LicenseController extends Controller
     private function licensed(string $token): MotorsportApplication
     {
         return MotorsportApplication::byLicenseToken($token)->whereNotNull('license_no')->firstOrFail();
+    }
+
+    /** Drawn on the server so the card on screen and its saved image carry the same QR. */
+    private function qrSvg(string $url): string
+    {
+        $style = new RendererStyle(240, 1, null, null, Fill::uniformColor(new Rgb(255, 255, 255), new Rgb(0, 47, 108)));
+        $svg = (new Writer(new ImageRenderer($style, new SvgImageBackEnd)))->writeString($url);
+
+        return trim(preg_replace('/^<\?xml[^>]*\?>/', '', $svg));
     }
 }

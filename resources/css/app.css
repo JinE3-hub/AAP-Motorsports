@@ -35,7 +35,7 @@
 }
 
 /* Race photo behind a navy fade on every screen size; the navy alone shows if the photo is missing.
-   An event's own photo (uploaded in the CMS) arrives as --hero-image on the element. */
+   The photo arrives as --hero-image on the element. */
 .hero-race {
     background:
         linear-gradient(90deg, rgba(7, 29, 74, 0.97) 0%, rgba(7, 29, 74, 0.88) 50%, rgba(7, 29, 74, 0.55) 100%),
