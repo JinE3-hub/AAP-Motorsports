@@ -212,7 +212,13 @@ class MotorsportApplication extends Model
         return '+63 '.substr($digits, 0, 3).' ••• '.substr($digits, -4);
     }
 
-    /** Whether this browser submitted the application (only it may verify the mobile). */
+    /** An unsaved application from a session draft, so the OTP page can show its details. */
+    public static function fromDraft(array $draft): self
+    {
+        return (new self)->forceFill($draft['attributes']);
+    }
+
+    /** Whether this browser completed the application (only it may follow its reference no. to the license). */
     public function belongsToThisBrowser(): bool
     {
         return in_array((int) $this->application_id, array_map('intval', (array) session('ms_applications', [])), true);

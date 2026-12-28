@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\MotorsportApplication;
 use App\Models\MotorsportEvent;
+use App\Services\ApplicationDraft;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -59,6 +60,10 @@ class EventApplication extends Component
         if ($offered->count() === 1) {
             $this->discipline_type_id = $offered->first();
         }
+
+        if (session('ms_draft_expired')) {
+            $this->addError('form', 'Your session expired before the mobile number was verified. Please fill in the form again.');
+        }
     }
 
     protected function rules(): array
@@ -113,6 +118,19 @@ class EventApplication extends Component
         $this->validateOnly('id_photo');
     }
 
+    public function updatedMobileNo(): void
+    {
+        $this->mobile_no = preg_replace('/[\s\-()]/', '', $this->mobile_no);
+
+        if ($this->mobile_no === '') {
+            $this->resetErrorBag('mobile_no');
+
+            return;
+        }
+
+        $this->validateOnly('mobile_no');
+    }
+
     public function submit()
     {
         if ($this->website !== '') {
@@ -140,15 +158,8 @@ class EventApplication extends Component
 
         $discipline = $this->event->offeredDisciplines()->findOrFail($data['discipline_type_id']);
 
-        $photoPath = $this->id_photo->storeAs(
-            'motorsports/id-photos',
-            Str::uuid().'.'.$this->id_photo->extension(),
-            'local'
-        );
-
-        $application = MotorsportApplication::createWithReferenceNo([
+        ApplicationDraft::start($this->event, $this->id_photo, [
             'event_id' => $this->event->event_id,
-            'id_photo_path' => $photoPath,
             'last_name' => Str::upper(trim($data['last_name'])),
             'first_name' => Str::upper(trim($data['first_name'])),
             'middle_name' => Str::upper(trim((string) $data['middle_name'])) ?: null,
@@ -167,10 +178,7 @@ class EventApplication extends Component
             'declarations_accepted_at' => now(),
         ]);
 
-        // Only this browser may verify the mobile number on it.
-        session()->push('ms_applications', (int) $application->application_id);
-
-        return $this->redirectRoute('applications.verify', $application);
+        return $this->redirectRoute('events.verify', $this->event->qr_token);
     }
 
     public function latestBirthdate(): string
